@@ -1,6 +1,7 @@
 from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
+# --- TAGGER SCHEMAS ---
 class TaggerBase(BaseModel):
     id: int = Field(..., alias="tagger_id")
     tagger_name: str 
@@ -15,24 +16,64 @@ class TaggerRead(TaggerBase):
     pass 
 
     class Config:
-        orm_mode = True  # מאפשר להמיר User מ-SQLAlchemy ל-Pydantic
+        orm_mode = True  
 
         
-# Tweets schema:
+# --- TWEET SCHEMAS ---
 class TweetBase(BaseModel):
     tweet_url: Optional[str] = ""
     tweet_author_id: Optional[int] = None
     tweet_author_name: Optional[str] = None
     tweet_content: Optional[str] = None
-    tweet_raw_jaon: Optional[Any] = None # עבור שדה ה-JSON
+    tweet_raw_jaon: Optional[Any] = None
 
-# סכמה ליצירת טוויט חדש (מה שה-Client שולח)
 class TweetCreate(TweetBase):
     pass
 
-# סכמה לקריאת טוויט (מה שהשרת מחזיר, כולל ה-ID)
 class TweetRead(TweetBase):
     tweet_id: int
 
-    # הגדרה שמאפשרת ל-Pydantic לעבוד עם SQLAlchemy ORM
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True) #this is the part that we do the serlization 
+
+
+# --- XUSER (Author) SCHEMAS ---
+class XUserBase(BaseModel):
+    user_name: str
+    user_x_account_url: Optional[str] = None
+    user_location: Optional[str] = None
+
+class XUserCreate(XUserBase):
+    pass
+
+class XUser(XUserBase):
+    user_id: int
+
+    class Config:
+        from_attributes = True    
+
+# --- KEYWORD SCHEMAS ---
+class KeywordBase(BaseModel):
+    word_text: str
+
+class KeywordCreate(KeywordBase):
+    pass
+
+class Keyword(KeywordBase):
+    word_id: int
+
+    class Config:
+        from_attributes = True
+
+
+# --- TAG SCHEMAS ---
+class TagBase(BaseModel):
+    first_tagger_id: Optional[int] = None
+    second_tagger_id: Optional[int] = None
+    label_first_tagger: Optional[str] = None
+    label_second_tagger: Optional[str] = None
+
+class TagCreate(TagBase):
+    tweet_id: int
+
+    class Config:
+        from_attributes = True
