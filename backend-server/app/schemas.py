@@ -1,6 +1,10 @@
 from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
+# the purpose of this file is validation and serialization of the data that we get and post to our db
+# the library pydantic is a popular library for data validation and data managment
+
+
 # --- TAGGER SCHEMAS ---
 class TaggerBase(BaseModel):
     id: int = Field(..., alias="tagger_id")
@@ -33,7 +37,7 @@ class TweetCreate(TweetBase):
 class TweetRead(TweetBase):
     tweet_id: int
 
-    model_config = ConfigDict(from_attributes=True) #this is the part that we do the serlization 
+    model_config = ConfigDict(from_attributes=True) #this is the part that we do the serlization, and making the data as a dictionary 
 
 
 # --- XUSER (Author) SCHEMAS ---
