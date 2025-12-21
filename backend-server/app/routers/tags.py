@@ -26,14 +26,14 @@ def read_tags(skip: int = 0, limit: int = 100000, db: Session = Depends(get_db))
 def read_tag(tweet_id: int, db: Session = Depends(get_db)):
     db_tag = db.query(models.tag).filter(models.tag.tweet_id == tweet_id).first()
     if not db_tag:
-        raise HTTPException(status_code=404, detail="Tag not found")
+        raise HTTPException(status_code=404, detail="tag not found")
     return db_tag
 
 @router.put("/{tweet_id}", response_model=schemas.TagCreate)
 def update_tag(tweet_id: int, tag_update: schemas.TagBase, db: Session = Depends(get_db)):
     db_tag = db.query(models.tag).filter(models.tag.tweet_id == tweet_id).first()
     if not db_tag:
-        raise HTTPException(status_code=404, detail="Tag not found")
+        raise HTTPException(status_code=404, detail="tag not found")
     
     update_data = tag_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
@@ -47,7 +47,7 @@ def update_tag(tweet_id: int, tag_update: schemas.TagBase, db: Session = Depends
 def delete_tag(tweet_id: int, db: Session = Depends(get_db)):
     db_tag = db.query(models.tag).filter(models.tag.tweet_id == tweet_id).first()
     if not db_tag:
-        raise HTTPException(status_code=404, detail="Tag not found")
+        raise HTTPException(status_code=404, detail="tag not found")
     
     db.delete(db_tag)
     db.commit()

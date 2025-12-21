@@ -14,5 +14,5 @@ def get_taggers(db: Session = Depends(database.get_db)):
 def get_tagger(tagger_id: int, db:Session = Depends(database.get_db)):
     tagger = db.query(Tagger).filter(Tagger.tagger_id == tagger_id).first()
     if not tagger:
-        raise HTTPException(status_code=404, detail="Tagger not found")
+        raise HTTPException(status_code=404, detail="tagger not found")
     return tagger

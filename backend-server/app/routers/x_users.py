@@ -34,7 +34,7 @@ def read_user(user_id: int, db: Session = Depends(database.get_db)):
 def delete_user(user_id: int, db: Session = Depends(database.get_db)):
     db_user = db.query(models.x_user).filter(models.x_user.user_id == user_id).first()
     if db_user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="x_user not found")
     
     db.delete(db_user)
     db.commit()
@@ -46,7 +46,7 @@ def update_user(user_id: int, user_update: schemas.XUserBase, db: Session = Depe
     db_user = db.query(models.x_user).filter(models.x_user.user_id == user_id).first()
     
     if db_user is None:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="x_user not found")
 
     update_data = user_update.model_dump(exclude_unset=True)
 
