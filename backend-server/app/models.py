@@ -18,3 +18,30 @@ class Tweet(Base):
     tweet_author_name = Column(String)
     tweet_content = Column(Text, nullable=True)
     tweet_raw_jaon = Column(JSON, nullable=True)
+
+class x_user(Base):
+    __tablename__ = "x_users"
+    user_id =  Column(Integer, primary_key=True)
+    user_name = Column(String)
+    user_x_account_url = Column(String)
+    user_location = Column(String)
+    
+class keyword(Base):
+    __tablename__ = "keywords"
+    word_id = Column(Integer, primary_key=True)
+    word_text = Column(String)
+
+class tag(Base):
+    __tablename__ = "tags"
+    tweet_id = Column(Integer, primary_key=True)
+    first_tagger_id = Column(Integer)
+    second_tagger_id = Column(Integer)
+    label_first_tagger = Column(Text)
+    label_second_tagger = Column(Text)
+
+class word_in_tweet(Base):
+    __tablename__ = "words_in_tweets"
+    word_id = Column(Integer, primary_key=True)
+    tweet_id = Column(Integer, primary_key=True)
+
+    
