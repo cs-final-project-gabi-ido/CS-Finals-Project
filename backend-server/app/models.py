@@ -22,9 +22,9 @@ class Tweet(Base):
 class x_user(Base):
     __tablename__ = "x_users"
     user_id =  Column(Integer, primary_key=True)
-    user_name = Column(String)
-    user_x_account_url = Column(String)
-    user_location = Column(String)
+    user_name = Column(String, nullable=False)
+    user_x_account_url = Column(String, nullable=False)
+    user_location = Column(String, nullable=False)
     
 class keyword(Base):
     __tablename__ = "keywords"

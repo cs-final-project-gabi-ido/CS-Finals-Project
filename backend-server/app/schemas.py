@@ -20,8 +20,7 @@ class TaggerRead(TaggerBase):
     pass 
 
     class Config:
-        orm_mode = True  
-
+        from_attributes = True
         
 # --- TWEET SCHEMAS ---
 class TweetBase(BaseModel):
@@ -42,7 +41,8 @@ class TweetRead(TweetBase):
 
 # --- XUSER (Author) SCHEMAS ---
 class XUserBase(BaseModel):
-    user_name: str
+    user_id: int
+    user_name: Optional[str] = None
     user_x_account_url: Optional[str] = None
     user_location: Optional[str] = None
 
@@ -50,7 +50,7 @@ class XUserCreate(XUserBase):
     pass
 
 class XUser(XUserBase):
-    user_id: int
+    pass
 
     class Config:
         from_attributes = True    
@@ -71,13 +71,14 @@ class Keyword(KeywordBase):
 
 # --- TAG SCHEMAS ---
 class TagBase(BaseModel):
+    tweet_id: int
     first_tagger_id: Optional[int] = None
     second_tagger_id: Optional[int] = None
     label_first_tagger: Optional[str] = None
     label_second_tagger: Optional[str] = None
 
 class TagCreate(TagBase):
-    tweet_id: int
+    pass
 
     class Config:
         from_attributes = True
