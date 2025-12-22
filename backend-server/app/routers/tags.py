@@ -8,7 +8,8 @@ router = APIRouter(prefix="/tags", tags=["tags"])
 
 @router.post("/", response_model=schemas.TagCreate, status_code=status.HTTP_201_CREATED)
 def create_tag(tag: schemas.TagCreate, db: Session = Depends(get_db)):
-    tweet = db.query(models.Tweet).filter(models.Tweet.tweet_id == tag.tweet_id)
+    
+    tweet = db.query(models.Tweet).filter(models.Tweet.tweet_id == tag.tweet_id).first()
 
     if not tweet:
         raise HTTPException(status_code=404, detail="tweet not found in the db")
