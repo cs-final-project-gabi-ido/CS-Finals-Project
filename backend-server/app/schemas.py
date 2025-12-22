@@ -8,10 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field
 # --- TAGGER SCHEMAS ---
 class TaggerBase(BaseModel):
     id: int = Field(..., alias="tagger_id")
-    tagger_name: str 
-    is_admin : bool 
-    tagger_email: str
-    tagger_phone_number:str
+    tagger_name: Optional[str] 
+    is_admin : Optional[bool] 
+    tagger_email: Optional[str]
+    tagger_phone_number:Optional[str]
 
 class TaggerCreate(TaggerBase):
     pass  
