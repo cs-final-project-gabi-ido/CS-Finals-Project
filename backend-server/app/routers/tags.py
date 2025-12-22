@@ -8,10 +8,15 @@ router = APIRouter(prefix="/tags", tags=["tags"])
 
 @router.post("/", response_model=schemas.TagCreate, status_code=status.HTTP_201_CREATED)
 def create_tag(tag: schemas.TagCreate, db: Session = Depends(get_db)):
+    tweet = db.query(models.Tweet).filter(models.Tweet.tweet_id == tag.tweet_id)
+
+    if not tweet:
+        raise HTTPException(status_code=404, detail="tweet not found in the db")
+
     existing_tag = db.query(models.tag).filter(models.tag.tweet_id == tag.tweet_id).first()
     if existing_tag:
-        raise HTTPException(status_code=400, detail="Tag for this tweet already exists")
-    
+        raise HTTPException(status_code=404, detail="Tags for this tweet already exists, try the PUT route")
+
     db_tag = models.tag(**tag.model_dump())
     db.add(db_tag)
     db.commit()
@@ -34,7 +39,10 @@ def update_tag(tweet_id: int, tag_update: schemas.TagBase, db: Session = Depends
     db_tag = db.query(models.tag).filter(models.tag.tweet_id == tweet_id).first()
     if not db_tag:
         raise HTTPException(status_code=404, detail="tag not found")
-    
+
+    if (db_tag.first_tagger_id and db_tag.second_tagger_id) and (db_tag.first_tagger_id != tag_update.first_tagger_id or db_tag.second_tagger_id != tag_update.second_tagger_id):
+        raise HTTPException(status_code=404, detail="taggers already exist to this tweet and one or two are not the same as the request taggers")
+
     update_data = tag_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(db_tag, key, value)
