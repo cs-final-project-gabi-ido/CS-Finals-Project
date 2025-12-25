@@ -1,0 +1,84 @@
+from typing import Any, Optional
+from pydantic import BaseModel, ConfigDict, Field
+
+# the purpose of this file is validation and serialization of the data that we get and post to our db
+# the library pydantic is a popular library for data validation and data managment
+
+
+# --- TAGGER SCHEMAS ---
+class TaggerBase(BaseModel):
+    id: int = Field(..., alias="tagger_id")
+    tagger_name: Optional[str] 
+    is_admin : Optional[bool] 
+    tagger_email: Optional[str]
+    tagger_phone_number:Optional[str]
+
+class TaggerCreate(TaggerBase):
+    pass  
+
+class TaggerRead(TaggerBase):
+    pass 
+
+    class Config:
+        from_attributes = True
+        
+# --- TWEET SCHEMAS ---
+class TweetBase(BaseModel):
+    tweet_url: Optional[str] = ""
+    tweet_author_id: Optional[int] = None
+    tweet_author_name: Optional[str] = None
+    tweet_content: Optional[str] = None
+    tweet_raw_jaon: Optional[Any] = None
+
+class TweetCreate(TweetBase):
+    pass
+
+class TweetRead(TweetBase):
+    tweet_id: int
+
+    model_config = ConfigDict(from_attributes=True) #this is the part that we do the serlization, and making the data as a dictionary 
+
+
+# --- XUSER (Author) SCHEMAS ---
+class XUserBase(BaseModel):
+    user_id: int
+    user_name: Optional[str] = None
+    user_x_account_url: Optional[str] = None
+    user_location: Optional[str] = None
+
+class XUserCreate(XUserBase):
+    pass
+
+class XUser(XUserBase):
+    pass
+
+    class Config:
+        from_attributes = True    
+
+# --- KEYWORD SCHEMAS ---
+class KeywordBase(BaseModel):
+    word_text: str
+
+class KeywordCreate(KeywordBase):
+    pass
+
+class Keyword(KeywordBase):
+    word_id: int
+
+    class Config:
+        from_attributes = True
+
+
+# --- TAG SCHEMAS ---
+class TagBase(BaseModel):
+    tweet_id: int
+    first_tagger_id: Optional[int] = None
+    second_tagger_id: Optional[int] = None
+    label_first_tagger: Optional[str] = None
+    label_second_tagger: Optional[str] = None
+
+class TagCreate(TagBase):
+    pass
+
+    class Config:
+        from_attributes = True
