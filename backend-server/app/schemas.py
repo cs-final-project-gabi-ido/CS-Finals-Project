@@ -38,6 +38,15 @@ class TweetRead(TweetBase):
 
     model_config = ConfigDict(from_attributes=True) #this is the part that we do the serlization, and making the data as a dictionary 
 
+# --- AUTH SCHEMAS ---
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
 
 # --- XUSER (Author) SCHEMAS ---
 class XUserBase(BaseModel):
