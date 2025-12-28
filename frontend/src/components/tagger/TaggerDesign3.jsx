@@ -7,7 +7,7 @@ const MOCK_TWEETS = [
   { id: 2, author: 'User B', content: 'Worst experience ever. Very disappointed.', words: ['Worst', 'disappointed'] },
   { id: 3, author: 'User C', content: 'Just a regular day at work', words: ['regular', 'work'] },
   { id: 4, author: 'User D', content: 'Love this new feature! Perfect!', words: ['Love', 'Perfect'] },
-  { id: 5, author: 'User E', content: 'Need improvement in this area', words: ['improvement', 'improvement'] },
+  { id: 5, author: 'User E', content: 'Need improvement in this area', words: ['need', 'improvement'] },
 ]
 
 export default function TaggerDesign3() {
