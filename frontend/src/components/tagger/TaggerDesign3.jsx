@@ -1,17 +1,7 @@
 import React, { useState } from 'react'
 import { ListGroup, Badge, Button, Form, Alert } from 'react-bootstrap'
 
-// MOCK DATA: Replace with API call to /tweets endpoint
-const MOCK_TWEETS = [
-  { id: 1, author: 'User A', content: 'This is amazing! #AI #MachineLearning', words: ['amazing', 'AI', 'MachineLearning'] },
-  { id: 2, author: 'User B', content: 'Worst experience ever. Very disappointed.', words: ['Worst', 'disappointed'] },
-  { id: 3, author: 'User C', content: 'Just a regular day at work', words: ['regular', 'work'] },
-  { id: 4, author: 'User D', content: 'Love this new feature! Perfect!', words: ['Love', 'Perfect'] },
-  { id: 5, author: 'User E', content: 'Need improvement in this area', words: ['need', 'improvement'] },
-]
-
-export default function TaggerDesign3() {
-  // MOCK STATE: Replace with actual state management/API later
+export default function TaggerDesign3({ tweets = [], taggerId }) {
   const [selections, setSelections] = useState({}) // saved decisions
   const [drafts, setDrafts] = useState({}) // per-tweet temp selections
   const [expandedId, setExpandedId] = useState(null)
@@ -43,22 +33,35 @@ export default function TaggerDesign3() {
   }
 
   const handleSubmit = () => {
-    if (Object.values(selections).filter(v => v?.tag && v?.word).length !== MOCK_TWEETS.length) {
+    if (Object.values(selections).filter(v => v?.tag && v?.word).length !== tweets.length) {
       alert('Please complete decisions (tag + keyword) for all tweets before submitting.')
       return
     }
-    console.log('Tagger submissions (Design 3):', selections)
-    alert('Taggings submitted! (Mock data logged to console)')
+    console.log('Tagger submissions (Design 3):', { taggerId, selections })
+    alert('Taggings submitted!')
   }
 
-  const progress = Math.round(((Object.values(selections).filter(v => v?.tag && v?.word).length) / MOCK_TWEETS.length) * 100)
+  const progress = tweets.length
+    ? Math.round(((Object.values(selections).filter(v => v?.tag && v?.word).length) / tweets.length) * 100)
+    : 0
+
+  if (!tweets.length) {
+    return (
+      <ListGroup className="mb-4">
+        <ListGroup.Item className="text-center py-5">
+          <h6 className="mb-2">No tweets available</h6>
+          <p className="text-muted mb-0">Tweets will appear here when available (limited to 50).</p>
+        </ListGroup.Item>
+      </ListGroup>
+    )
+  }
 
   return (
     <div>
       <div className="mb-4">
         <div className="d-flex justify-content-between mb-2">
           <span className="fw-bold">Progress</span>
-          <span>{Object.keys(selections).length} / {MOCK_TWEETS.length}</span>
+          <span>{Object.keys(selections).length} / {tweets.length}</span>
         </div>
         <div className="progress">
           <div className="progress-bar bg-warning" style={{ width: `${progress}%` }} />
@@ -67,7 +70,7 @@ export default function TaggerDesign3() {
 
       {/* Accordion-style list */}
       <ListGroup className="mb-4">
-        {MOCK_TWEETS.map((tweet) => {
+        {tweets.map((tweet) => {
           const sel = selections[tweet.id]
           const isExpanded = expandedId === tweet.id
           return (
@@ -147,7 +150,7 @@ export default function TaggerDesign3() {
           variant="warning"
           size="lg"
           onClick={handleSubmit}
-          disabled={Object.values(selections).filter(v => v?.tag && v?.word).length !== MOCK_TWEETS.length}
+          disabled={Object.values(selections).filter(v => v?.tag && v?.word).length !== tweets.length}
         >
           Submit All Taggings
         </Button>

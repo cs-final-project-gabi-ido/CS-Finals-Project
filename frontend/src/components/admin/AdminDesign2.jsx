@@ -1,40 +1,7 @@
 import React, { useState } from 'react'
-import { Card, Button, Badge, Row, Col, Form, Alert } from 'react-bootstrap'
+import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
 
-// MOCK DATA: Replace with API call to /tags endpoint with conflicting tags
-const MOCK_CONFLICTS = [
-  {
-    tweetId: 101,
-    content: 'This product is absolutely amazing! Best purchase ever!',
-    author: 'User A',
-    tagger1: { name: 'Tagger 1', tag: 'POSITIVE', keyword: 'amazing' },
-    tagger2: { name: 'Tagger 2', tag: 'POSITIVE', keyword: 'Best' },
-  },
-  {
-    tweetId: 102,
-    content: 'Terrible service, never coming back',
-    author: 'User B',
-    tagger1: { name: 'Tagger 1', tag: 'NEGATIVE', keyword: 'Terrible' },
-    tagger2: { name: 'Tagger 2', tag: 'NOT RELEVANT', keyword: 'service' },
-  },
-  {
-    tweetId: 103,
-    content: 'The weather is sunny today',
-    author: 'User C',
-    tagger1: { name: 'Tagger 1', tag: 'NOT RELEVANT', keyword: 'weather' },
-    tagger2: { name: 'Tagger 2', tag: 'POSITIVE', keyword: 'sunny' },
-  },
-  {
-    tweetId: 104,
-    content: 'Just opened a new store in downtown',
-    author: 'User D',
-    tagger1: { name: 'Tagger 1', tag: 'NOT RELEVANT', keyword: 'store' },
-    tagger2: { name: 'Tagger 2', tag: 'NOT RELEVANT', keyword: 'opened' },
-  },
-]
-
-export default function AdminDesign2() {
-  // MOCK STATE: Replace with actual state management/API later
+export default function AdminDesign2({ conflicts = [], loading = false }) {
   const [decisions, setDecisions] = useState({})
   const [warnings, setWarnings] = useState({})
 
@@ -60,16 +27,37 @@ export default function AdminDesign2() {
   }
 
   const handleSubmit = () => {
-    // Require all decisions to have both tag and keyword
-    if (Object.values(decisions).filter(v => v?.tag && v?.keyword).length !== MOCK_CONFLICTS.length) {
+    if (Object.values(decisions).filter(v => v?.tag && v?.keyword).length !== conflicts.length) {
       alert('Please complete decisions (tag + keyword) for all tweets before submitting.')
       return
     }
     console.log('Admin decisions (Design 2):', decisions)
-    alert('Admin decisions submitted! (Mock data logged to console)')
+    alert('Admin decisions submitted!')
   }
 
-  const progress = Math.round(((Object.keys(decisions).length) / MOCK_CONFLICTS.length) * 100)
+  const progress = conflicts.length
+    ? Math.round(((Object.keys(decisions).length) / conflicts.length) * 100)
+    : 0
+
+  if (loading) {
+    return (
+      <div className="text-center py-5">
+        <Spinner animation="border" />
+        <p className="mt-3 text-muted">Loading conflicts...</p>
+      </div>
+    )
+  }
+
+  if (!conflicts.length) {
+    return (
+      <Card className="shadow-sm">
+        <Card.Body className="text-center py-5">
+          <h5>No conflicts found</h5>
+          <p className="text-muted mb-0">All taggers agree or no tags available yet (limited to 50).</p>
+        </Card.Body>
+      </Card>
+    )
+  }
 
   return (
     <div>
@@ -77,7 +65,7 @@ export default function AdminDesign2() {
       <div className="mb-4">
         <div className="d-flex justify-content-between mb-2">
           <span className="fw-bold">Resolved</span>
-          <span>{Object.keys(decisions).length} / {MOCK_CONFLICTS.length}</span>
+          <span>{Object.keys(decisions).length} / {conflicts.length}</span>
         </div>
         <div className="progress">
           <div className="progress-bar bg-info" style={{ width: `${progress}%` }} />
@@ -86,7 +74,7 @@ export default function AdminDesign2() {
 
       {/* Card grid: 2 per row */}
       <Row className="g-4 mb-4">
-        {MOCK_CONFLICTS.map((conflict) => {
+        {conflicts.map((conflict) => {
           const decision = decisions[conflict.tweetId]
           return (
             <Col lg={6} key={conflict.tweetId}>
@@ -184,7 +172,7 @@ export default function AdminDesign2() {
           variant="primary"
           size="lg"
           onClick={handleSubmit}
-          disabled={Object.values(decisions).filter(v => v?.tag && v?.keyword).length !== MOCK_CONFLICTS.length}
+          disabled={Object.values(decisions).filter(v => v?.tag && v?.keyword).length !== conflicts.length}
         >
           Submit All Decisions
         </Button>

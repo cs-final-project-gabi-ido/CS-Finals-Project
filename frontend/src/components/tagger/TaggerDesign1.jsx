@@ -1,18 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Button, ButtonGroup, Form, Row, Col } from 'react-bootstrap'
 
-// MOCK DATA: Replace with API call to /tweets endpoint
-const MOCK_TWEETS = [
-  { id: 1, author: 'User A', content: 'This is amazing! #AI #MachineLearning', words: ['amazing', 'AI', 'MachineLearning'] },
-  { id: 2, author: 'User B', content: 'Worst experience ever. Very disappointed.', words: ['Worst', 'disappointed'] },
-  { id: 3, author: 'User C', content: 'Just a regular day at work', words: ['regular', 'work'] },
-  { id: 4, author: 'User D', content: 'Love this new feature! Perfect!', words: ['Love', 'Perfect'] },
-  { id: 5, author: 'User E', content: 'Need improvement in this area', words: ['need', 'improvement'] },
-]
-
-export default function TaggerDesign1() {
-  // MOCK STATE: Replace with actual state management/API later
-  const [tweets] = useState(MOCK_TWEETS)
+export default function TaggerDesign1({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selections, setSelections] = useState({})
   const [currentTag, setCurrentTag] = useState(null)
@@ -23,11 +12,16 @@ export default function TaggerDesign1() {
 
   // Load saved selection when navigating between tweets
   useEffect(() => {
+    if (!current) {
+      setCurrentTag(null)
+      setCurrentWord(null)
+      return
+    }
     const saved = selections[current.id]
     setCurrentTag(saved?.tag || null)
     setCurrentWord(saved?.word || null)
     setMessage('')
-  }, [currentIndex])
+  }, [currentIndex, current, selections])
 
   const saveDecision = () => {
     setMessage('')
@@ -55,16 +49,26 @@ export default function TaggerDesign1() {
   }
 
   const handleSubmitAll = () => {
-    // Require all tweets to be decided
     if (Object.keys(selections).length !== tweets.length) {
       setMessage('Please complete decisions for all tweets before submitting.')
       return
     }
-    console.log('Tagger submissions (Design 1):', selections) // MOCK SUBMIT
-    alert('Taggings submitted! (Mock data logged to console)')
+    console.log('Tagger submissions (Design 1):', { taggerId, selections })
+    alert('Taggings submitted!')
   }
 
   const progress = Math.round(((Object.keys(selections).length) / tweets.length) * 100)
+
+  if (!tweets.length) {
+    return (
+      <Card className="shadow-sm">
+        <Card.Body className="text-center py-5">
+          <h5>No tweets available</h5>
+          <p className="text-muted mb-0">Tweets will appear here when available (limited to 50).</p>
+        </Card.Body>
+      </Card>
+    )
+  }
 
   return (
     <div>
