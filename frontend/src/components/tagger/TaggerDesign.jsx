@@ -1,11 +1,22 @@
 import React, { useEffect, useState } from 'react'
-import { Card, Button, ButtonGroup, Form, Row, Col } from 'react-bootstrap'
+import { Card, Button, Form, Row, Col } from 'react-bootstrap'
 
-export default function TaggerDesign1({ tweets = [], taggerId }) {
+// MOCK KEYWORDS: replace with DB fetch later
+const KEYWORDS = [
+  'keyword tbd 1',
+  'keyword tbd 2',
+  'keyword tbd 3',
+  'keyword tbd 4',
+  'keyword tbd 5',
+  'keyword tbd 6',
+  'keyword tbd 7',
+]
+
+export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selections, setSelections] = useState({})
   const [currentTag, setCurrentTag] = useState(null)
-  const [currentWord, setCurrentWord] = useState(null)
+  const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
 
   const current = tweets[currentIndex]
@@ -14,24 +25,30 @@ export default function TaggerDesign1({ tweets = [], taggerId }) {
   useEffect(() => {
     if (!current) {
       setCurrentTag(null)
-      setCurrentWord(null)
+      setCurrentKeywords([])
       return
     }
     const saved = selections[current.id]
     setCurrentTag(saved?.tag || null)
-    setCurrentWord(saved?.word || null)
+    setCurrentKeywords(saved?.keywords || [])
     setMessage('')
   }, [currentIndex, current, selections])
 
+  const toggleKeyword = (kw) => {
+    setCurrentKeywords((prev) =>
+      prev.includes(kw) ? prev.filter((k) => k !== kw) : [...prev, kw]
+    )
+  }
+
   const saveDecision = () => {
     setMessage('')
-    if (!currentTag || !currentWord) {
-      setMessage('Please select both a tag and a keyword before saving.')
+    if (!currentTag || currentKeywords.length === 0) {
+      setMessage('Please select a tag and at least one keyword before saving.')
       return
     }
     setSelections({
       ...selections,
-      [current.id]: { tag: currentTag, word: currentWord },
+      [current.id]: { tag: currentTag, keywords: currentKeywords },
     })
     setMessage('Decision saved for this tweet.')
   }
@@ -49,15 +66,23 @@ export default function TaggerDesign1({ tweets = [], taggerId }) {
   }
 
   const handleSubmitAll = () => {
-    if (Object.keys(selections).length !== tweets.length) {
-      setMessage('Please complete decisions for all tweets before submitting.')
+    if (
+      Object.keys(selections).length !== tweets.length ||
+      Object.values(selections).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
+    ) {
+      setMessage('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
       return
     }
-    console.log('Tagger submissions (Design 1):', { taggerId, selections })
+    console.log('Tagger submissions:', { taggerId, selections })
     alert('Taggings submitted!')
   }
 
-  const progress = Math.round(((Object.keys(selections).length) / tweets.length) * 100)
+  const progress = tweets.length
+    ? Math.round(
+        (Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length / tweets.length) *
+          100
+      )
+    : 0
 
   if (!tweets.length) {
     return (
@@ -94,18 +119,18 @@ export default function TaggerDesign1({ tweets = [], taggerId }) {
               <Card.Body>
                 <p className="lead">{current.content}</p>
                 <div className="mt-3">
-                  <label className="form-label fw-bold small">Select key word:</label>
-                  <div>
-                    {current.words.map((word) => (
-                      <Button
-                        key={word}
-                        variant={currentWord === word ? 'primary' : 'outline-primary'}
-                        size="sm"
-                        className="me-2 mb-2"
-                        onClick={() => setCurrentWord(word)}
-                      >
-                        {word}
-                      </Button>
+                  <label className="form-label fw-bold small">Select keywords (multiple allowed):</label>
+                  <div className="d-flex flex-wrap">
+                    {KEYWORDS.map((kw) => (
+                      <Form.Check
+                        key={kw}
+                        type="checkbox"
+                        id={`kw-${current.id}-${kw}`}
+                        label={kw}
+                        className="me-3 mb-2"
+                        checked={currentKeywords.includes(kw)}
+                        onChange={() => toggleKeyword(kw)}
+                      />
                     ))}
                   </div>
                 </div>
@@ -150,7 +175,10 @@ export default function TaggerDesign1({ tweets = [], taggerId }) {
                   <Button
                     variant="success"
                     onClick={handleSubmitAll}
-                    disabled={Object.keys(selections).length !== tweets.length}
+                    disabled={
+                      Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
+                      tweets.length
+                    }
                   >
                     Submit All Taggings
                   </Button>
@@ -168,7 +196,10 @@ export default function TaggerDesign1({ tweets = [], taggerId }) {
               variant="success"
               size="lg"
               onClick={handleSubmitAll}
-              disabled={Object.keys(selections).length !== tweets.length}
+              disabled={
+                Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
+                tweets.length
+              }
             >
               Submit All Taggings
             </Button>

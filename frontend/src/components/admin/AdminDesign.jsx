@@ -1,11 +1,22 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
 
-export default function AdminDesign1({ conflicts = [], loading = false }) {
+// MOCK KEYWORDS: replace with DB fetch later
+const KEYWORDS = [
+  'keyword tbd 1',
+  'keyword tbd 2',
+  'keyword tbd 3',
+  'keyword tbd 4',
+  'keyword tbd 5',
+  'keyword tbd 6',
+  'keyword tbd 7',
+]
+
+export default function AdminDesign({ conflicts = [], loading = false }) {
   const [decisions, setDecisions] = useState({})
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
-  const [currentKeyword, setCurrentKeyword] = useState('')
+  const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
 
   const current = conflicts[currentIdx]
@@ -13,26 +24,33 @@ export default function AdminDesign1({ conflicts = [], loading = false }) {
   useEffect(() => {
     const saved = decisions[current?.tweetId]
     setCurrentTag(saved?.tag || null)
-    setCurrentKeyword(saved?.keyword || '')
+    setCurrentKeywords(saved?.keywords || [])
     setMessage('')
-  }, [currentIdx])
+  }, [currentIdx, current, decisions])
+
+  const toggleKeyword = (kw) => {
+    setCurrentKeywords((prev) => (prev.includes(kw) ? prev.filter((k) => k !== kw) : [...prev, kw]))
+  }
 
   const saveDecision = () => {
     setMessage('')
-    if (!currentTag || !currentKeyword) {
-      setMessage('Please choose both a tag and a keyword, then confirm.')
+    if (!currentTag || currentKeywords.length === 0) {
+      setMessage('Please choose a tag and at least one keyword, then confirm.')
       return
     }
     setDecisions({
       ...decisions,
-      [current.tweetId]: { tag: currentTag, keyword: currentKeyword },
+      [current.tweetId]: { tag: currentTag, keywords: currentKeywords },
     })
     setMessage('Decision saved.')
   }
 
   const submitAll = () => {
-    if (Object.keys(decisions).length !== conflicts.length || Object.values(decisions).some(v => !v?.tag || !v?.keyword)) {
-      alert('Please complete decisions (tag + keyword) for all tweets before submitting.')
+    if (
+      Object.keys(decisions).length !== conflicts.length ||
+      Object.values(decisions).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
+    ) {
+      alert('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
       return
     }
     console.log('Admin decisions:', decisions)
@@ -40,7 +58,10 @@ export default function AdminDesign1({ conflicts = [], loading = false }) {
   }
 
   const progress = conflicts.length
-    ? Math.round(((Object.values(decisions).filter(v => v?.tag && v?.keyword).length) / conflicts.length) * 100)
+    ? Math.round(
+        (Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length / conflicts.length) *
+          100
+      )
     : 0
 
   if (loading) {
@@ -159,12 +180,20 @@ export default function AdminDesign1({ conflicts = [], loading = false }) {
                 </div>
 
                 <div className="mb-4">
-                  <label className="form-label small fw-bold">Correct keyword:</label>
-                  <Form.Select size="sm" value={currentKeyword} onChange={(e) => setCurrentKeyword(e.target.value)}>
-                    <option value="">Select keyword</option>
-                    <option value={current.tagger1.keyword}>{current.tagger1.keyword}</option>
-                    <option value={current.tagger2.keyword}>{current.tagger2.keyword}</option>
-                  </Form.Select>
+                  <label className="form-label small fw-bold">Correct keyword(s):</label>
+                  <div className="d-flex flex-wrap">
+                    {KEYWORDS.map((kw) => (
+                      <Form.Check
+                        key={kw}
+                        type="checkbox"
+                        id={`admin-kw-${current.tweetId}-${kw}`}
+                        label={kw}
+                        className="me-3 mb-2"
+                        checked={currentKeywords.includes(kw)}
+                        onChange={() => toggleKeyword(kw)}
+                      />
+                    ))}
+                  </div>
                 </div>
                 {message && <Alert className="mt-2 mb-0 py-1" variant="warning">{message}</Alert>}
                 <div className="d-grid gap-2 mt-3">
@@ -179,7 +208,10 @@ export default function AdminDesign1({ conflicts = [], loading = false }) {
                     variant="success"
                     size="sm"
                     onClick={submitAll}
-                    disabled={Object.values(decisions).filter(v => v?.tag && v?.keyword).length !== conflicts.length}
+                    disabled={
+                      Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
+                      conflicts.length
+                    }
                   >
                     Submit All Decisions
                   </Button>
@@ -197,7 +229,10 @@ export default function AdminDesign1({ conflicts = [], loading = false }) {
               variant="primary"
               size="lg"
               onClick={submitAll}
-              disabled={Object.values(decisions).filter(v => v?.tag && v?.keyword).length !== conflicts.length}
+              disabled={
+                Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
+                conflicts.length
+              }
             >
               Submit All Decisions
             </Button>
