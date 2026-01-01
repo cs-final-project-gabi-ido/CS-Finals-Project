@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Button, Form, Row, Col } from 'react-bootstrap'
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+
 // MOCK KEYWORDS: replace with DB fetch later
 const KEYWORDS = [
   'keyword tbd 1',
@@ -70,7 +72,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     }
   }
 
-  const handleSubmitAll = () => {
+  const handleSubmitAll = async () => {
     if (
       Object.keys(selections).length !== tweets.length ||
       Object.values(selections).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
@@ -78,8 +80,63 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setMessage('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
       return
     }
-    console.log('Tagger submissions:', { taggerId, selections })
-    alert('Taggings submitted!')
+    
+    try {
+      setMessage('Submitting...')
+      
+      // For each tweet, for each keyword, POST a tag entry
+      for (const [tweetId, decision] of Object.entries(selections)) {
+        const tid = parseInt(tweetId)
+        const { tag, keywords } = decision
+        
+        // Fetch current tag state to determine which tagger slot to fill
+        const tagRes = await fetch(`${API_BASE}/tags/${tid}`)
+        let tagData = null
+        if (tagRes.ok) {
+          tagData = await tagRes.json()
+        }
+        
+        // Determine if this is first or second tagger
+        const isFirstTagger = !tagData || !tagData.first_tagger_id
+        
+        // For each keyword, create/update tag entry
+        for (const keyword of keywords) {
+          const payload = {
+            tweet_id: tid,
+            [isFirstTagger ? 'first_tagger_id' : 'second_tagger_id']: taggerId,
+            [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: tag,
+          }
+          
+          // If tag exists, PUT; otherwise POST
+          const method = tagData ? 'PUT' : 'POST'
+          const url = tagData ? `${API_BASE}/tags/${tid}` : `${API_BASE}/tags/`
+          
+          const res = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
+          
+          if (!res.ok) {
+            throw new Error(`Failed to submit tag for tweet ${tid}`)
+          }
+          
+          // For subsequent keywords on same tweet, mark as second tagger
+          if (isFirstTagger) {
+            tagData = await res.json()
+          }
+        }
+      }
+      
+      setMessage('')
+      alert('All taggings submitted successfully!')
+      // Reset selections after successful submit
+      setSelections({})
+      setCurrentIndex(0)
+    } catch (err) {
+      console.error('Submission error:', err)
+      setMessage(`Error submitting: ${err.message}`)
+    }
   }
 
   const progress = tweets.length

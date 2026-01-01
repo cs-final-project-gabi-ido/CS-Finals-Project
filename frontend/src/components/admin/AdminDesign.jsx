@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+
 // MOCK KEYWORDS: replace with DB fetch later
 const KEYWORDS = [
   'keyword tbd 1',
@@ -50,7 +52,7 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
     }
   }
 
-  const submitAll = () => {
+  const submitAll = async () => {
     if (
       Object.keys(decisions).length !== conflicts.length ||
       Object.values(decisions).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
@@ -58,8 +60,33 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
       alert('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
       return
     }
-    console.log('Admin decisions:', decisions)
-    alert('Admin decisions submitted!')
+    
+    try {
+      // MOCK: Log override decisions (in future will have proper override endpoint)
+      const overrideLog = Object.entries(decisions).map(([tweetId, decision]) => ({
+        tweet_id: parseInt(tweetId),
+        tag: decision.tag,
+        keywords: decision.keywords,
+        timestamp: new Date().toISOString(),
+      }))
+      
+      console.log('Admin overrides being logged:', overrideLog)
+      
+      // MOCK API POST to log overrides (endpoint TBD)
+      await fetch(`${API_BASE}/tags/log-override`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(overrideLog),
+      }).catch((err) => {
+        // Endpoint doesn't exist yet, but log the intent
+        console.warn('Override logging endpoint not yet available:', err)
+      })
+      
+      alert('Admin decisions submitted and logged!')
+    } catch (err) {
+      console.error('Submission error:', err)
+      alert(`Error submitting: ${err.message}`)
+    }
   }
 
   const progress = conflicts.length

@@ -1,28 +1,98 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Container, Button } from 'react-bootstrap'
+import { Container, Button, Spinner, Alert } from 'react-bootstrap'
 import TaggerDesign from '../components/tagger/TaggerDesign'
 import './TaggerPage.css'
 
-// MOCK DATA: Replace with API call to /tweets endpoint; limited to 50 per session
-const MOCK_TWEETS = [
-  { id: 1, author: 'User A', content: 'This is amazing! #AI #MachineLearning', words: ['amazing', 'AI', 'MachineLearning'] },
-  { id: 2, author: 'User B', content: 'Worst experience ever. Very disappointed.', words: ['Worst', 'disappointed'] },
-  { id: 3, author: 'User C', content: 'Just a regular day at work', words: ['regular', 'work'] },
-  { id: 4, author: 'User D', content: 'Love this new feature! Perfect!', words: ['Love', 'Perfect'] },
-  { id: 5, author: 'User E', content: 'Need improvement in this area', words: ['need', 'improvement'] },
-]
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 export default function TaggerPage({ user, onLogout }) {
   const navigate = useNavigate()
-  const [tweets] = useState(MOCK_TWEETS)
+  const [tweets, setTweets] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  // Fetch tagger's bucket of tweets on mount
+  useEffect(() => {
+    const fetchTweets = async () => {
+      try {
+        setLoading(true)
+        // Fetch all tweets and all tags to determine bucket
+        const [tweetsRes, tagsRes] = await Promise.all([
+          fetch(`${API_BASE}/tweets/`),
+          fetch(`${API_BASE}/tags/`),
+        ])
+        
+        if (!tweetsRes.ok || !tagsRes.ok) {
+          throw new Error('Failed to fetch tweets or tags')
+        }
+        
+        const allTweets = await tweetsRes.json()
+        const allTags = await tagsRes.json()
+        
+        // Build a map of tweet_id -> tag info
+        const tagMap = {}
+        allTags.forEach((tag) => {
+          if (!tagMap[tag.tweet_id]) {
+            tagMap[tag.tweet_id] = tag
+          }
+        })
+        
+        // Filter bucket: tweets where first_tagger_id OR second_tagger_id is NULL
+        // Prioritize tweets with only one tagger (one NULL, one filled)
+        const partiallyTagged = allTweets.filter((t) => {
+          const tag = tagMap[t.tweet_id]
+          if (!tag) return false // No tag yet, skip
+          const hasBoth = tag.first_tagger_id && tag.second_tagger_id
+          const hasOne = (tag.first_tagger_id || tag.second_tagger_id) && !(tag.first_tagger_id && tag.second_tagger_id)
+          return hasOne // Only one is filled
+        })
+        
+        const untagged = allTweets.filter((t) => {
+          const tag = tagMap[t.tweet_id]
+          return !tag || (!tag.first_tagger_id && !tag.second_tagger_id)
+        })
+        
+        const bucket = [...partiallyTagged, ...untagged].slice(0, 50)
+        setTweets(bucket)
+        setLoading(false)
+      } catch (err) {
+        console.error('Error fetching tweets:', err)
+        setError(err.message)
+        setLoading(false)
+      }
+    }
+    
+    fetchTweets()
+  }, [user?.id])
 
   const handleLogout = () => {
     onLogout()
     navigate('/')
   }
 
-  const limitedTweets = tweets.slice(0, 50)
+  if (loading) {
+    return (
+      <div className="tagger-page-bg">
+        <Container fluid className="py-4">
+          <div className="text-center py-5">
+            <Spinner animation="border" />
+            <p className="mt-3 text-muted">Loading your tweets...</p>
+          </div>
+        </Container>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="tagger-page-bg">
+        <Container fluid className="py-4">
+          <Alert variant="danger">Error loading tweets: {error}</Alert>
+        </Container>
+      </div>
+    )
+  }
 
   return (
     <div className="tagger-page-bg">
@@ -41,7 +111,7 @@ export default function TaggerPage({ user, onLogout }) {
         </div>
 
         {/* Design content */}
-        <TaggerDesign tweets={limitedTweets} taggerId={user?.id} />
+        <TaggerDesign tweets={tweets} taggerId={user?.id} />
       </Container>
     </div>
   )
