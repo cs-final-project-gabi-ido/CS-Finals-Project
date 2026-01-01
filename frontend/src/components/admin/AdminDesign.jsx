@@ -4,14 +4,15 @@ import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-boots
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 // MOCK KEYWORDS: replace with DB fetch later
+// Each keyword has word_id (primary key) and word_text (UI display)
 const KEYWORDS = [
-  'keyword tbd 1',
-  'keyword tbd 2',
-  'keyword tbd 3',
-  'keyword tbd 4',
-  'keyword tbd 5',
-  'keyword tbd 6',
-  'keyword tbd 7',
+  { word_id: 1, word_text: 'keyword tbd 1' },
+  { word_id: 2, word_text: 'keyword tbd 2' },
+  { word_id: 3, word_text: 'keyword tbd 3' },
+  { word_id: 4, word_text: 'keyword tbd 4' },
+  { word_id: 5, word_text: 'keyword tbd 5' },
+  { word_id: 6, word_text: 'keyword tbd 6' },
+  { word_id: 7, word_text: 'keyword tbd 7' },
 ]
 
 export default function AdminDesign({ conflicts = [], loading = false }) {
@@ -30,8 +31,8 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
     setMessage('')
   }, [currentIdx, current, decisions])
 
-  const toggleKeyword = (kw) => {
-    setCurrentKeywords((prev) => (prev.includes(kw) ? prev.filter((k) => k !== kw) : [...prev, kw]))
+  const toggleKeyword = (wordId) => {
+    setCurrentKeywords((prev) => (prev.includes(wordId) ? prev.filter((id) => id !== wordId) : [...prev, wordId]))
   }
 
   const saveDecision = () => {
@@ -62,6 +63,51 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
     }
     
     try {
+      setMessage('Submitting admin decisions...')
+      
+      // For each tweet, POST tag entry and then keywords to words_in_tweets
+      for (const [tweetId, decision] of Object.entries(decisions)) {
+        const tid = parseInt(tweetId)
+        const { tag, keywords } = decision
+        
+        // POST tag entry (admin override replaces existing)
+        const tagPayload = {
+          tweet_id: tid,
+          // Admin doesn't assign to tagger slots, just sets the correct tag
+          // Backend will handle admin override logic
+          // MOCK - deal with assigning to correct field later
+          label_first_tagger: tag,
+        }
+        
+        const tagRes = await fetch(`${API_BASE}/tags/${tid}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tagPayload),
+        })
+        
+        if (!tagRes.ok) {
+          console.warn(`Warning: Failed to update tag for tweet ${tid}, continuing...`)
+        }
+        
+        // POST each keyword (word_id) to words_in_tweets
+        for (const wordId of keywords) {
+          const wordPayload = {
+            tweet_id: tid,
+            word_id: wordId,
+          }
+          
+          const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(wordPayload),
+          })
+          
+          if (!wordRes.ok) {
+            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tid}, continuing...`)
+          }
+        }
+      }
+      
       // MOCK: Log override decisions (in future will have proper override endpoint)
       const overrideLog = Object.entries(decisions).map(([tweetId, decision]) => ({
         tweet_id: parseInt(tweetId),
@@ -78,14 +124,16 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(overrideLog),
       }).catch((err) => {
-        // Endpoint doesn't exist yet, but log the intent
         console.warn('Override logging endpoint not yet available:', err)
       })
       
+      setMessage('')
       alert('Admin decisions submitted and logged!')
+      setDecisions({})
+      setCurrentIdx(0)
     } catch (err) {
       console.error('Submission error:', err)
-      alert(`Error submitting: ${err.message}`)
+      setMessage(`Error submitting: ${err.message}`)
     }
   }
 
@@ -216,13 +264,13 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
                   <div className="d-flex flex-wrap">
                     {KEYWORDS.map((kw) => (
                       <Form.Check
-                        key={kw}
+                        key={kw.word_id}
                         type="checkbox"
-                        id={`admin-kw-${current.tweetId}-${kw}`}
-                        label={kw}
+                        id={`admin-kw-${current.tweetId}-${kw.word_id}`}
+                        label={kw.word_text}
                         className="me-3 mb-2"
-                        checked={currentKeywords.includes(kw)}
-                        onChange={() => toggleKeyword(kw)}
+                        checked={currentKeywords.includes(kw.word_id)}
+                        onChange={() => toggleKeyword(kw.word_id)}
                       />
                     ))}
                   </div>

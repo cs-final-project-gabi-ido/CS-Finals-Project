@@ -4,14 +4,15 @@ import { Card, Button, Form, Row, Col } from 'react-bootstrap'
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 // MOCK KEYWORDS: replace with DB fetch later
+// Each keyword now has word_id (primary key) and word_text (UI display)
 const KEYWORDS = [
-  'keyword tbd 1',
-  'keyword tbd 2',
-  'keyword tbd 3',
-  'keyword tbd 4',
-  'keyword tbd 5',
-  'keyword tbd 6',
-  'keyword tbd 7',
+  { word_id: 1, word_text: 'keyword tbd 1' },
+  { word_id: 2, word_text: 'keyword tbd 2' },
+  { word_id: 3, word_text: 'keyword tbd 3' },
+  { word_id: 4, word_text: 'keyword tbd 4' },
+  { word_id: 5, word_text: 'keyword tbd 5' },
+  { word_id: 6, word_text: 'keyword tbd 6' },
+  { word_id: 7, word_text: 'keyword tbd 7' },
 ]
 
 export default function TaggerDesign({ tweets = [], taggerId }) {
@@ -36,9 +37,9 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     setMessage('')
   }, [currentIndex, current, selections])
 
-  const toggleKeyword = (kw) => {
+  const toggleKeyword = (wordId) => {
     setCurrentKeywords((prev) =>
-      prev.includes(kw) ? prev.filter((k) => k !== kw) : [...prev, kw]
+      prev.includes(wordId) ? prev.filter((id) => id !== wordId) : [...prev, wordId]
     )
   }
 
@@ -84,7 +85,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     try {
       setMessage('Submitting...')
       
-      // For each tweet, for each keyword, POST a tag entry
+      // For each tweet, POST tag entry once, then POST keywords to words_in_tweets
       for (const [tweetId, decision] of Object.entries(selections)) {
         const tid = parseInt(tweetId)
         const { tag, keywords } = decision
@@ -99,31 +100,42 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         // Determine if this is first or second tagger
         const isFirstTagger = !tagData || !tagData.first_tagger_id
         
-        // For each keyword, create/update tag entry
-        for (const keyword of keywords) {
-          const payload = {
+        // POST/PUT tag entry ONCE for this tweet
+        const tagPayload = {
+          tweet_id: tid,
+          [isFirstTagger ? 'first_tagger_id' : 'second_tagger_id']: taggerId,
+          [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: tag,
+        }
+        
+        const method = tagData ? 'PUT' : 'POST'
+        const tagUrl = tagData ? `${API_BASE}/tags/${tid}` : `${API_BASE}/tags/`
+        
+        const tagResult = await fetch(tagUrl, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tagPayload),
+        })
+        
+        if (!tagResult.ok) {
+          throw new Error(`Failed to submit tag for tweet ${tid}`)
+        }
+        
+        // Now POST each keyword (word_id) to words_in_tweets
+        for (const wordId of keywords) {
+          const wordPayload = {
             tweet_id: tid,
-            [isFirstTagger ? 'first_tagger_id' : 'second_tagger_id']: taggerId,
-            [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: tag,
+            word_id: wordId,
           }
           
-          // If tag exists, PUT; otherwise POST
-          const method = tagData ? 'PUT' : 'POST'
-          const url = tagData ? `${API_BASE}/tags/${tid}` : `${API_BASE}/tags/`
-          
-          const res = await fetch(url, {
-            method,
+          const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
+            method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
+            body: JSON.stringify(wordPayload),
           })
           
-          if (!res.ok) {
-            throw new Error(`Failed to submit tag for tweet ${tid}`)
-          }
-          
-          // For subsequent keywords on same tweet, mark as second tagger
-          if (isFirstTagger) {
-            tagData = await res.json()
+          if (!wordRes.ok) {
+            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tid}, continuing...`)
+            // Don't throw, allow other keywords to be submitted
           }
         }
       }
@@ -185,13 +197,13 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                   <div className="d-flex flex-wrap">
                     {KEYWORDS.map((kw) => (
                       <Form.Check
-                        key={kw}
+                        key={kw.word_id}
                         type="checkbox"
-                        id={`kw-${current.id}-${kw}`}
-                        label={kw}
-                        className="me-3 mb-2"
-                        checked={currentKeywords.includes(kw)}
-                        onChange={() => toggleKeyword(kw)}
+                        id={`kw-${currentIndex}-${kw.word_id}`}
+                        label={kw.word_text}
+                        className="me-2"
+                        checked={currentKeywords.includes(kw.word_id)}
+                        onChange={() => toggleKeyword(kw.word_id)}
                       />
                     ))}
                   </div>
