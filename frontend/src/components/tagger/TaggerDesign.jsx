@@ -50,7 +50,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     }
     setSelections({
       ...selections,
-      [current.id]: { tag: currentTag, keywords: currentKeywords },
+      [current.tweet_id]: { tag: currentTag, keywords: currentKeywords },
     })
     setMessage('Decision saved for this tweet.')
     
