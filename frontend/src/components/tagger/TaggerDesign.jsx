@@ -51,6 +51,11 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       [current.id]: { tag: currentTag, keywords: currentKeywords },
     })
     setMessage('Decision saved for this tweet.')
+    
+    // Auto-advance to next tweet if not at the end
+    if (currentIndex < tweets.length - 1) {
+      setTimeout(() => setCurrentIndex(currentIndex + 1), 300)
+    }
   }
 
   const nextTweet = () => {
