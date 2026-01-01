@@ -43,6 +43,11 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
       [current.tweetId]: { tag: currentTag, keywords: currentKeywords },
     })
     setMessage('Decision saved.')
+    
+    // Auto-advance to next conflict if not at the end
+    if (currentIdx < conflicts.length - 1) {
+      setTimeout(() => setCurrentIdx(currentIdx + 1), 300)
+    }
   }
 
   const submitAll = () => {
