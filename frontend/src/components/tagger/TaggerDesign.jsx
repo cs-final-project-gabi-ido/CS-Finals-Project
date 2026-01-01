@@ -54,7 +54,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     
     // Auto-advance to next tweet if not at the end
     if (currentIndex < tweets.length - 1) {
-      setTimeout(() => setCurrentIndex(currentIndex + 1), 300)
+      setCurrentIndex((prev) => prev + 1)
     }
   }
 
