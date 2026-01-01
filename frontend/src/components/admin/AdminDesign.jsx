@@ -1,78 +1,93 @@
 import React, { useEffect, useState } from 'react'
-import { Card, Button, Badge, Row, Col, Form, Alert } from 'react-bootstrap'
+import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
 
-// MOCK DATA: Replace with API call to /tags endpoint with conflicting tags
-const MOCK_CONFLICTS = [
-  {
-    tweetId: 101,
-    content: 'This product is absolutely amazing! Best purchase ever!',
-    author: 'User A',
-    tagger1: { name: 'Tagger 1', tag: 'POSITIVE', keyword: 'amazing' },
-    tagger2: { name: 'Tagger 2', tag: 'POSITIVE', keyword: 'Best' },
-  },
-  {
-    tweetId: 102,
-    content: 'Terrible service, never coming back',
-    author: 'User B',
-    tagger1: { name: 'Tagger 1', tag: 'NEGATIVE', keyword: 'Terrible' },
-    tagger2: { name: 'Tagger 2', tag: 'NOT RELEVANT', keyword: 'service' },
-  },
-  {
-    tweetId: 103,
-    content: 'The weather is sunny today',
-    author: 'User C',
-    tagger1: { name: 'Tagger 1', tag: 'NOT RELEVANT', keyword: 'weather' },
-    tagger2: { name: 'Tagger 2', tag: 'POSITIVE', keyword: 'sunny' },
-  },
-  {
-    tweetId: 104,
-    content: 'Just opened a new store in downtown',
-    author: 'User D',
-    tagger1: { name: 'Tagger 1', tag: 'NOT RELEVANT', keyword: 'store' },
-    tagger2: { name: 'Tagger 2', tag: 'NOT RELEVANT', keyword: 'opened' },
-  },
+// MOCK KEYWORDS: replace with DB fetch later
+const KEYWORDS = [
+  'keyword tbd 1',
+  'keyword tbd 2',
+  'keyword tbd 3',
+  'keyword tbd 4',
+  'keyword tbd 5',
+  'keyword tbd 6',
+  'keyword tbd 7',
 ]
 
-export default function AdminDesign1() {
-  // MOCK STATE: Replace with actual state management/API later
+export default function AdminDesign({ conflicts = [], loading = false }) {
   const [decisions, setDecisions] = useState({})
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
-  const [currentKeyword, setCurrentKeyword] = useState('')
+  const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
 
-  const current = MOCK_CONFLICTS[currentIdx]
+  const current = conflicts[currentIdx]
 
   useEffect(() => {
     const saved = decisions[current?.tweetId]
     setCurrentTag(saved?.tag || null)
-    setCurrentKeyword(saved?.keyword || '')
+    setCurrentKeywords(saved?.keywords || [])
     setMessage('')
-  }, [currentIdx])
+  }, [currentIdx, current, decisions])
+
+  const toggleKeyword = (kw) => {
+    setCurrentKeywords((prev) => (prev.includes(kw) ? prev.filter((k) => k !== kw) : [...prev, kw]))
+  }
 
   const saveDecision = () => {
     setMessage('')
-    if (!currentTag || !currentKeyword) {
-      setMessage('Please choose both a tag and a keyword, then confirm.')
+    if (!currentTag || currentKeywords.length === 0) {
+      setMessage('Please choose a tag and at least one keyword, then confirm.')
       return
     }
     setDecisions({
       ...decisions,
-      [current.tweetId]: { tag: currentTag, keyword: currentKeyword },
+      [current.tweetId]: { tag: currentTag, keywords: currentKeywords },
     })
     setMessage('Decision saved.')
+    
+    // Auto-advance to next conflict if not at the end
+    if (currentIdx < conflicts.length - 1) {
+      setCurrentIdx((prev) => prev + 1)
+    }
   }
 
   const submitAll = () => {
-    if (Object.keys(decisions).length !== MOCK_CONFLICTS.length || Object.values(decisions).some(v => !v?.tag || !v?.keyword)) {
-      alert('Please complete decisions (tag + keyword) for all tweets before submitting.')
+    if (
+      Object.keys(decisions).length !== conflicts.length ||
+      Object.values(decisions).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
+    ) {
+      alert('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
       return
     }
     console.log('Admin decisions:', decisions)
-    alert('Admin decisions submitted! (Mock data logged to console)')
+    alert('Admin decisions submitted!')
   }
 
-  const progress = Math.round(((Object.values(decisions).filter(v => v?.tag && v?.keyword).length) / MOCK_CONFLICTS.length) * 100)
+  const progress = conflicts.length
+    ? Math.round(
+        (Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length / conflicts.length) *
+          100
+      )
+    : 0
+
+  if (loading) {
+    return (
+      <div className="text-center py-5">
+        <Spinner animation="border" />
+        <p className="mt-3 text-muted">Loading conflicts...</p>
+      </div>
+    )
+  }
+
+  if (!conflicts.length) {
+    return (
+      <Card className="shadow-sm">
+        <Card.Body className="text-center py-5">
+          <h5>No conflicts found</h5>
+          <p className="text-muted mb-0">All taggers agree or no tags available yet (limited to 50).</p>
+        </Card.Body>
+      </Card>
+    )
+  }
 
   return (
     <div>
@@ -80,14 +95,14 @@ export default function AdminDesign1() {
       <div className="mb-4">
         <div className="d-flex justify-content-between mb-2">
           <span className="fw-bold">Resolved</span>
-          <span>{Object.keys(decisions).length} / {MOCK_CONFLICTS.length}</span>
+          <span>{Object.keys(decisions).length} / {conflicts.length}</span>
         </div>
         <div className="progress">
           <div className="progress-bar bg-primary" style={{ width: `${progress}%` }} />
         </div>
       </div>
 
-      {currentIdx < MOCK_CONFLICTS.length ? (
+      {currentIdx < conflicts.length ? (
         <Row>
           <Col lg={8}>
             <Card className="mb-4 shadow-sm">
@@ -170,12 +185,20 @@ export default function AdminDesign1() {
                 </div>
 
                 <div className="mb-4">
-                  <label className="form-label small fw-bold">Correct keyword:</label>
-                  <Form.Select size="sm" value={currentKeyword} onChange={(e) => setCurrentKeyword(e.target.value)}>
-                    <option value="">Select keyword</option>
-                    <option value={current.tagger1.keyword}>{current.tagger1.keyword}</option>
-                    <option value={current.tagger2.keyword}>{current.tagger2.keyword}</option>
-                  </Form.Select>
+                  <label className="form-label small fw-bold">Correct keyword(s):</label>
+                  <div className="d-flex flex-wrap">
+                    {KEYWORDS.map((kw) => (
+                      <Form.Check
+                        key={kw}
+                        type="checkbox"
+                        id={`admin-kw-${current.tweetId}-${kw}`}
+                        label={kw}
+                        className="me-3 mb-2"
+                        checked={currentKeywords.includes(kw)}
+                        onChange={() => toggleKeyword(kw)}
+                      />
+                    ))}
+                  </div>
                 </div>
                 {message && <Alert className="mt-2 mb-0 py-1" variant="warning">{message}</Alert>}
                 <div className="d-grid gap-2 mt-3">
@@ -184,13 +207,16 @@ export default function AdminDesign1() {
                   </Button>
                   <div className="d-flex justify-content-between">
                     <Button variant="outline-secondary" size="sm" onClick={() => setCurrentIdx((i) => Math.max(0, i-1))}>Previous</Button>
-                    <Button variant="outline-secondary" size="sm" onClick={() => setCurrentIdx((i) => Math.min(MOCK_CONFLICTS.length-1, i+1))}>Next</Button>
+                    <Button variant="outline-secondary" size="sm" onClick={() => setCurrentIdx((i) => Math.min(conflicts.length-1, i+1))}>Next</Button>
                   </div>
                   <Button
                     variant="success"
                     size="sm"
                     onClick={submitAll}
-                    disabled={Object.values(decisions).filter(v => v?.tag && v?.keyword).length !== MOCK_CONFLICTS.length}
+                    disabled={
+                      Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
+                      conflicts.length
+                    }
                   >
                     Submit All Decisions
                   </Button>
@@ -203,12 +229,15 @@ export default function AdminDesign1() {
         <Card className="shadow-sm">
           <Card.Body className="text-center py-5">
             <h4>All conflicts resolved!</h4>
-            <p className="text-muted">You have reviewed all {MOCK_CONFLICTS.length} tweets.</p>
+            <p className="text-muted">You have reviewed all {conflicts.length} tweets.</p>
             <Button
               variant="primary"
               size="lg"
               onClick={submitAll}
-              disabled={Object.values(decisions).filter(v => v?.tag && v?.keyword).length !== MOCK_CONFLICTS.length}
+              disabled={
+                Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
+                conflicts.length
+              }
             >
               Submit All Decisions
             </Button>

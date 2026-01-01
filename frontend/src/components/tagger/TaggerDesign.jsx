@@ -1,45 +1,61 @@
 import React, { useEffect, useState } from 'react'
-import { Card, Button, ButtonGroup, Form, Row, Col } from 'react-bootstrap'
+import { Card, Button, Form, Row, Col } from 'react-bootstrap'
 
-// MOCK DATA: Replace with API call to /tweets endpoint
-const MOCK_TWEETS = [
-  { id: 1, author: 'User A', content: 'This is amazing! #AI #MachineLearning', words: ['amazing', 'AI', 'MachineLearning'] },
-  { id: 2, author: 'User B', content: 'Worst experience ever. Very disappointed.', words: ['Worst', 'disappointed'] },
-  { id: 3, author: 'User C', content: 'Just a regular day at work', words: ['regular', 'work'] },
-  { id: 4, author: 'User D', content: 'Love this new feature! Perfect!', words: ['Love', 'Perfect'] },
-  { id: 5, author: 'User E', content: 'Need improvement in this area', words: ['need', 'improvement'] },
+// MOCK KEYWORDS: replace with DB fetch later
+const KEYWORDS = [
+  'keyword tbd 1',
+  'keyword tbd 2',
+  'keyword tbd 3',
+  'keyword tbd 4',
+  'keyword tbd 5',
+  'keyword tbd 6',
+  'keyword tbd 7',
 ]
 
-export default function TaggerDesign1() {
-  // MOCK STATE: Replace with actual state management/API later
-  const [tweets] = useState(MOCK_TWEETS)
+export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selections, setSelections] = useState({})
   const [currentTag, setCurrentTag] = useState(null)
-  const [currentWord, setCurrentWord] = useState(null)
+  const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
 
   const current = tweets[currentIndex]
 
   // Load saved selection when navigating between tweets
   useEffect(() => {
+    if (!current) {
+      setCurrentTag(null)
+      setCurrentKeywords([])
+      return
+    }
     const saved = selections[current.id]
     setCurrentTag(saved?.tag || null)
-    setCurrentWord(saved?.word || null)
+    setCurrentKeywords(saved?.keywords || [])
     setMessage('')
-  }, [currentIndex])
+  }, [currentIndex, current, selections])
+
+  const toggleKeyword = (kw) => {
+    setCurrentKeywords((prev) =>
+      prev.includes(kw) ? prev.filter((k) => k !== kw) : [...prev, kw]
+    )
+  }
 
   const saveDecision = () => {
     setMessage('')
-    if (!currentTag || !currentWord) {
-      setMessage('Please select both a tag and a keyword before saving.')
+    if (!currentTag || currentKeywords.length === 0) {
+      setMessage('Please select a tag and at least one keyword before saving.')
       return
     }
     setSelections({
       ...selections,
-      [current.id]: { tag: currentTag, word: currentWord },
+      [current.id]: { tag: currentTag, keywords: currentKeywords },
     })
     setMessage('Decision saved for this tweet.')
+    
+    // Auto-advance to next tweet if not at the end
+    if (currentIndex < tweets.length - 1) {
+      setCurrentIndex((prev) => prev + 1)
+    }
   }
 
   const nextTweet = () => {
@@ -55,16 +71,34 @@ export default function TaggerDesign1() {
   }
 
   const handleSubmitAll = () => {
-    // Require all tweets to be decided
-    if (Object.keys(selections).length !== tweets.length) {
-      setMessage('Please complete decisions for all tweets before submitting.')
+    if (
+      Object.keys(selections).length !== tweets.length ||
+      Object.values(selections).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
+    ) {
+      setMessage('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
       return
     }
-    console.log('Tagger submissions (Design 1):', selections) // MOCK SUBMIT
-    alert('Taggings submitted! (Mock data logged to console)')
+    console.log('Tagger submissions:', { taggerId, selections })
+    alert('Taggings submitted!')
   }
 
-  const progress = Math.round(((Object.keys(selections).length) / tweets.length) * 100)
+  const progress = tweets.length
+    ? Math.round(
+        (Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length / tweets.length) *
+          100
+      )
+    : 0
+
+  if (!tweets.length) {
+    return (
+      <Card className="shadow-sm">
+        <Card.Body className="text-center py-5">
+          <h5>No tweets available</h5>
+          <p className="text-muted mb-0">Tweets will appear here when available (limited to 50).</p>
+        </Card.Body>
+      </Card>
+    )
+  }
 
   return (
     <div>
@@ -90,18 +124,18 @@ export default function TaggerDesign1() {
               <Card.Body>
                 <p className="lead">{current.content}</p>
                 <div className="mt-3">
-                  <label className="form-label fw-bold small">Select key word:</label>
-                  <div>
-                    {current.words.map((word) => (
-                      <Button
-                        key={word}
-                        variant={currentWord === word ? 'primary' : 'outline-primary'}
-                        size="sm"
-                        className="me-2 mb-2"
-                        onClick={() => setCurrentWord(word)}
-                      >
-                        {word}
-                      </Button>
+                  <label className="form-label fw-bold small">Select keywords (multiple allowed):</label>
+                  <div className="d-flex flex-wrap">
+                    {KEYWORDS.map((kw) => (
+                      <Form.Check
+                        key={kw}
+                        type="checkbox"
+                        id={`kw-${current.id}-${kw}`}
+                        label={kw}
+                        className="me-3 mb-2"
+                        checked={currentKeywords.includes(kw)}
+                        onChange={() => toggleKeyword(kw)}
+                      />
                     ))}
                   </div>
                 </div>
@@ -146,7 +180,10 @@ export default function TaggerDesign1() {
                   <Button
                     variant="success"
                     onClick={handleSubmitAll}
-                    disabled={Object.keys(selections).length !== tweets.length}
+                    disabled={
+                      Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
+                      tweets.length
+                    }
                   >
                     Submit All Taggings
                   </Button>
@@ -164,7 +201,10 @@ export default function TaggerDesign1() {
               variant="success"
               size="lg"
               onClick={handleSubmitAll}
-              disabled={Object.keys(selections).length !== tweets.length}
+              disabled={
+                Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
+                tweets.length
+              }
             >
               Submit All Taggings
             </Button>
