@@ -176,10 +176,10 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
             <Card className="mb-4 shadow-sm">
               <Card.Header className="bg-light">
                 <span className="badge bg-info">Tweet {currentIndex + 1}</span>
-                <span className="ms-2 text-muted small">by @{current.author}</span>
+                <span className="ms-2 text-muted small">by @{current.tweet_author_name}</span>
               </Card.Header>
               <Card.Body>
-                <p className="lead">{current.content}</p>
+                <p className="lead">{current.tweet_content}</p>
                 <div className="mt-3">
                   <label className="form-label fw-bold small">Select keywords (multiple allowed):</label>
                   <div className="d-flex flex-wrap">
