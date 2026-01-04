@@ -41,7 +41,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setCurrentKeywords([])
       return
     }
-    const saved = selections[current.id]
+    const saved = selections[current.tweet_id]
     setCurrentTag(saved?.tag || null)
     setCurrentKeywords(saved?.keywords || [])
     setMessage('')
