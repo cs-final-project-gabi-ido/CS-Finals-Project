@@ -3,24 +3,34 @@ import { Card, Button, Form, Row, Col } from 'react-bootstrap'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-// MOCK KEYWORDS: replace with DB fetch later
-// Each keyword now has word_id (primary key) and word_text (UI display)
-const KEYWORDS = [
-  { word_id: 1, word_text: 'keyword tbd 1' },
-  { word_id: 2, word_text: 'keyword tbd 2' },
-  { word_id: 3, word_text: 'keyword tbd 3' },
-  { word_id: 4, word_text: 'keyword tbd 4' },
-  { word_id: 5, word_text: 'keyword tbd 5' },
-  { word_id: 6, word_text: 'keyword tbd 6' },
-  { word_id: 7, word_text: 'keyword tbd 7' },
-]
-
 export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selections, setSelections] = useState({})
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
+  const [keywords, setKeywords] = useState([])
+  const [loadingKeywords, setLoadingKeywords] = useState(true)
+
+  // Fetch keywords from API on mount
+  useEffect(() => {
+    const fetchKeywords = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/keywords/`)
+        if (res.ok) {
+          const data = await res.json()
+          setKeywords(data)
+        } else {
+          console.error('Failed to fetch keywords')
+        }
+      } catch (err) {
+        console.error('Error fetching keywords:', err)
+      } finally {
+        setLoadingKeywords(false)
+      }
+    }
+    fetchKeywords()
+  }, [])
 
   const current = tweets[currentIndex]
 
@@ -45,8 +55,13 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
 
   const saveDecision = () => {
     setMessage('')
-    if (!currentTag || currentKeywords.length === 0) {
-      setMessage('Please select a tag and at least one keyword before saving.')
+    if (!currentTag) {
+      setMessage('Please select a tag before saving.')
+      return
+    }
+    // Keywords are required only for POSITIVE tags
+    if (currentTag === 'POSITIVE' && currentKeywords.length === 0) {
+      setMessage('Please select at least one keyword for POSITIVE tags.')
       return
     }
     setSelections({
@@ -74,11 +89,17 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   }
 
   const handleSubmitAll = async () => {
-    if (
-      Object.keys(selections).length !== tweets.length ||
-      Object.values(selections).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
-    ) {
-      setMessage('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
+    // Check all tweets have selections with tags
+    if (Object.keys(selections).length !== tweets.length) {
+      setMessage('Please tag all tweets before submitting.')
+      return
+    }
+    // Check POSITIVE tags have keywords
+    const invalidPositive = Object.values(selections).some(
+      (v) => !v?.tag || (v.tag === 'POSITIVE' && (!v.keywords || v.keywords.length === 0))
+    )
+    if (invalidPositive) {
+      setMessage('Please select at least one keyword for all POSITIVE tags.')
       return
     }
     
@@ -193,19 +214,27 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
               <Card.Body>
                 <p className="lead">{current.tweet_content}</p>
                 <div className="mt-3">
-                  <label className="form-label fw-bold small">Select keywords (multiple allowed):</label>
+                  <label className="form-label fw-bold small">
+                    Select keywords (multiple allowed): {currentTag === 'POSITIVE' ? <span className="text-danger">*</span> : <span className="text-muted">(optional)</span>}
+                  </label>
                   <div className="d-flex flex-wrap">
-                    {KEYWORDS.map((kw) => (
-                      <Form.Check
-                        key={kw.word_id}
-                        type="checkbox"
-                        id={`kw-${currentIndex}-${kw.word_id}`}
-                        label={kw.word_text}
-                        className="me-2"
-                        checked={currentKeywords.includes(kw.word_id)}
-                        onChange={() => toggleKeyword(kw.word_id)}
-                      />
-                    ))}
+                    {loadingKeywords ? (
+                      <small className="text-muted">Loading keywords...</small>
+                    ) : keywords.length === 0 ? (
+                      <small className="text-muted">No keywords available</small>
+                    ) : (
+                      keywords.map((kw) => (
+                        <Form.Check
+                          key={kw.word_id}
+                          type="checkbox"
+                          id={`kw-${currentIndex}-${kw.word_id}`}
+                          label={kw.word_text}
+                          className="me-2"
+                          checked={currentKeywords.includes(kw.word_id)}
+                          onChange={() => toggleKeyword(kw.word_id)}
+                        />
+                      ))
+                    )}
                   </div>
                 </div>
               </Card.Body>

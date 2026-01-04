@@ -3,24 +3,34 @@ import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-boots
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-// MOCK KEYWORDS: replace with DB fetch later
-// Each keyword has word_id (primary key) and word_text (UI display)
-const KEYWORDS = [
-  { word_id: 1, word_text: 'keyword tbd 1' },
-  { word_id: 2, word_text: 'keyword tbd 2' },
-  { word_id: 3, word_text: 'keyword tbd 3' },
-  { word_id: 4, word_text: 'keyword tbd 4' },
-  { word_id: 5, word_text: 'keyword tbd 5' },
-  { word_id: 6, word_text: 'keyword tbd 6' },
-  { word_id: 7, word_text: 'keyword tbd 7' },
-]
-
 export default function AdminDesign({ conflicts = [], loading = false }) {
   const [decisions, setDecisions] = useState({})
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
+  const [keywords, setKeywords] = useState([])
+  const [loadingKeywords, setLoadingKeywords] = useState(true)
+
+  // Fetch keywords from API on mount
+  useEffect(() => {
+    const fetchKeywords = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/keywords/`)
+        if (res.ok) {
+          const data = await res.json()
+          setKeywords(data)
+        } else {
+          console.error('Failed to fetch keywords')
+        }
+      } catch (err) {
+        console.error('Error fetching keywords:', err)
+      } finally {
+        setLoadingKeywords(false)
+      }
+    }
+    fetchKeywords()
+  }, [])
 
   const current = conflicts[currentIdx]
 
@@ -37,8 +47,13 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
 
   const saveDecision = () => {
     setMessage('')
-    if (!currentTag || currentKeywords.length === 0) {
-      setMessage('Please choose a tag and at least one keyword, then confirm.')
+    if (!currentTag) {
+      setMessage('Please choose a tag.')
+      return
+    }
+    // Keywords are required only for POSITIVE tags
+    if (currentTag === 'POSITIVE' && currentKeywords.length === 0) {
+      setMessage('Please select at least one keyword for POSITIVE tags.')
       return
     }
     setDecisions({
@@ -54,11 +69,17 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
   }
 
   const submitAll = async () => {
-    if (
-      Object.keys(decisions).length !== conflicts.length ||
-      Object.values(decisions).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
-    ) {
-      alert('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
+    // Check all conflicts have decisions with tags
+    if (Object.keys(decisions).length !== conflicts.length) {
+      alert('Please make decisions for all conflicts before submitting.')
+      return
+    }
+    // Check POSITIVE tags have keywords
+    const invalidPositive = Object.values(decisions).some(
+      (v) => !v?.tag || (v.tag === 'POSITIVE' && (!v.keywords || v.keywords.length === 0))
+    )
+    if (invalidPositive) {
+      alert('Please select at least one keyword for all POSITIVE tags.')
       return
     }
     
@@ -260,19 +281,27 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
                 </div>
 
                 <div className="mb-4">
-                  <label className="form-label small fw-bold">Correct keyword(s):</label>
+                  <label className="form-label small fw-bold">
+                    Correct keyword(s): {currentTag === 'POSITIVE' ? <span className="text-danger">*</span> : <span className="text-muted">(optional)</span>}
+                  </label>
                   <div className="d-flex flex-wrap">
-                    {KEYWORDS.map((kw) => (
-                      <Form.Check
-                        key={kw.word_id}
-                        type="checkbox"
-                        id={`admin-kw-${current.tweetId}-${kw.word_id}`}
-                        label={kw.word_text}
-                        className="me-3 mb-2"
-                        checked={currentKeywords.includes(kw.word_id)}
-                        onChange={() => toggleKeyword(kw.word_id)}
-                      />
-                    ))}
+                    {loadingKeywords ? (
+                      <small className="text-muted">Loading keywords...</small>
+                    ) : keywords.length === 0 ? (
+                      <small className="text-muted">No keywords available</small>
+                    ) : (
+                      keywords.map((kw) => (
+                        <Form.Check
+                          key={kw.word_id}
+                          type="checkbox"
+                          id={`admin-kw-${current.tweetId}-${kw.word_id}`}
+                          label={kw.word_text}
+                          className="me-3 mb-2"
+                          checked={currentKeywords.includes(kw.word_id)}
+                          onChange={() => toggleKeyword(kw.word_id)}
+                        />
+                      ))
+                    )}
                   </div>
                 </div>
                 {message && <Alert className="mt-2 mb-0 py-1" variant="warning">{message}</Alert>}
