@@ -3,7 +3,18 @@ import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-boots
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-export default function AdminDesign({ conflicts = [], loading = false }) {
+// MOCK KEYWORDS: replace with DB fetch later
+const KEYWORDS = [
+  'keyword tbd 1',
+  'keyword tbd 2',
+  'keyword tbd 3',
+  'keyword tbd 4',
+  'keyword tbd 5',
+  'keyword tbd 6',
+  'keyword tbd 7',
+]
+
+export default function AdminDesign({ conflicts = [], loading = false, adminId, onRefresh }) {
   const [decisions, setDecisions] = useState({})
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
@@ -56,9 +67,11 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
       setMessage('Please select at least one keyword for POSITIVE tags.')
       return
     }
+    // For non-POSITIVE tags, clear keywords
+    const kwordsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
     setDecisions({
       ...decisions,
-      [current.tweetId]: { tag: currentTag, keywords: currentKeywords },
+      [current.tweetId]: { tag: currentTag, keywords: kwordsToSave },
     })
     setMessage('Decision saved.')
     
@@ -86,21 +99,18 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
     try {
       setMessage('Submitting admin decisions...')
       
-      // For each tweet, POST tag entry and then keywords to words_in_tweets
+      // For each conflict, PUT tag entry with admin_id, delete old keywords, POST new keywords
       for (const [tweetId, decision] of Object.entries(decisions)) {
         const tid = parseInt(tweetId)
         const { tag, keywords } = decision
         
-        // POST tag entry (admin override replaces existing)
+        // PUT tag entry with admin_id (sets expert_tag)
         const tagPayload = {
           tweet_id: tid,
-          // Admin doesn't assign to tagger slots, just sets the correct tag
-          // Backend will handle admin override logic
-          // MOCK - deal with assigning to correct field later
-          label_first_tagger: tag,
+          label_first_tagger: tag,  // Backend will set this as expert_tag when admin_id is provided
         }
         
-        const tagRes = await fetch(`${API_BASE}/tags/${tid}`, {
+        const tagRes = await fetch(`${API_BASE}/tags/${tid}?admin_id=${adminId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(tagPayload),
@@ -110,48 +120,43 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
           console.warn(`Warning: Failed to update tag for tweet ${tid}, continuing...`)
         }
         
-        // POST each keyword (word_id) to words_in_tweets
-        for (const wordId of keywords) {
-          const wordPayload = {
-            tweet_id: tid,
-            word_id: wordId,
-          }
-          
-          const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(wordPayload),
-          })
-          
-          if (!wordRes.ok) {
-            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tid}, continuing...`)
+        // Delete all old keyword associations for this tweet
+        const deleteRes = await fetch(`${API_BASE}/words_in_tweets/${tid}`, {
+          method: 'DELETE',
+        })
+        
+        if (!deleteRes.ok) {
+          console.warn(`Warning: Failed to delete old keywords for tweet ${tid}, continuing...`)
+        }
+        
+        // POST each new keyword (word_id) to words_in_tweets if any selected
+        if (keywords && keywords.length > 0) {
+          for (const wordId of keywords) {
+            const wordPayload = {
+              tweet_id: tid,
+              word_id: wordId,
+            }
+            
+            const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(wordPayload),
+            })
+            
+            if (!wordRes.ok) {
+              console.warn(`Warning: Failed to link word ${wordId} to tweet ${tid}, continuing...`)
+            }
           }
         }
       }
       
-      // MOCK: Log override decisions (in future will have proper override endpoint)
-      const overrideLog = Object.entries(decisions).map(([tweetId, decision]) => ({
-        tweet_id: parseInt(tweetId),
-        tag: decision.tag,
-        keywords: decision.keywords,
-        timestamp: new Date().toISOString(),
-      }))
-      
-      console.log('Admin overrides being logged:', overrideLog)
-      
-      // MOCK API POST to log overrides (endpoint TBD)
-      await fetch(`${API_BASE}/tags/log-override`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(overrideLog),
-      }).catch((err) => {
-        console.warn('Override logging endpoint not yet available:', err)
-      })
-      
       setMessage('')
-      alert('Admin decisions submitted and logged!')
+      alert('Admin decisions submitted!')
       setDecisions({})
       setCurrentIdx(0)
+      if (onRefresh) {
+        await onRefresh()
+      }
     } catch (err) {
       console.error('Submission error:', err)
       setMessage(`Error submitting: ${err.message}`)
@@ -282,11 +287,14 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
 
                 <div className="mb-4">
                   <label className="form-label small fw-bold">
-                    Correct keyword(s): {currentTag === 'POSITIVE' ? <span className="text-danger">*</span> : <span className="text-muted">(optional)</span>}
+                    Correct keyword(s):
+                    {currentTag === 'POSITIVE' ? <span className="text-danger"> *</span> : <span className="text-muted text-decoration-line-through"> (not applicable)</span>}
                   </label>
                   <div className="d-flex flex-wrap">
                     {loadingKeywords ? (
                       <small className="text-muted">Loading keywords...</small>
+                    ) : currentTag !== 'POSITIVE' ? (
+                      <small className="text-muted">Keywords only available for POSITIVE tags</small>
                     ) : keywords.length === 0 ? (
                       <small className="text-muted">No keywords available</small>
                     ) : (
@@ -302,7 +310,7 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
                         />
                       ))
                     )}
-                  </div>
+                    </div>
                 </div>
                 {message && <Alert className="mt-2 mb-0 py-1" variant="warning">{message}</Alert>}
                 <div className="d-grid gap-2 mt-3">
