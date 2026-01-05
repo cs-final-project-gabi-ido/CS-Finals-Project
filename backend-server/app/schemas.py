@@ -76,6 +76,7 @@ class TagBase(BaseModel):
     second_tagger_id: Optional[int] = None
     label_first_tagger: Optional[str] = None
     label_second_tagger: Optional[str] = None
+    expert_tag: Optional[str] = None
 
 class TagCreate(TagBase):
     pass

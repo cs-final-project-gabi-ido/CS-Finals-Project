@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+
 // MOCK KEYWORDS: replace with DB fetch later
 const KEYWORDS = [
   'keyword tbd 1',
@@ -12,7 +14,7 @@ const KEYWORDS = [
   'keyword tbd 7',
 ]
 
-export default function AdminDesign({ conflicts = [], loading = false }) {
+export default function AdminDesign({ conflicts = [], loading = false, adminId }) {
   const [decisions, setDecisions] = useState({})
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
@@ -50,21 +52,79 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
     }
   }
 
-  const submitAll = () => {
-    if (
-      Object.keys(decisions).length !== conflicts.length ||
-      Object.values(decisions).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
-    ) {
-      alert('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
+  const submitAll = async () => {
+    // Check all conflicts have decisions with tags
+    if (Object.keys(decisions).length !== conflicts.length) {
+      alert('Please make decisions for all conflicts before submitting.')
       return
     }
-    console.log('Admin decisions:', decisions)
-    alert('Admin decisions submitted!')
+    // Check POSITIVE tags have keywords
+    const invalidPositive = Object.values(decisions).some(
+      (v) => !v?.tag || (v.tag === 'POSITIVE' && (!v.keywords || v.keywords.length === 0))
+    )
+    if (invalidPositive) {
+      alert('Please select at least one keyword for all POSITIVE tags.')
+      return
+    }
+    
+    try {
+      setMessage('Submitting admin decisions...')
+      
+      // For each conflict, PUT tag entry with admin_id and then POST keywords to words_in_tweets
+      for (const [tweetId, decision] of Object.entries(decisions)) {
+        const tid = parseInt(tweetId)
+        const { tag, keywords } = decision
+        
+        // PUT tag entry with admin_id (sets expert_tag)
+        const tagPayload = {
+          tweet_id: tid,
+          label_first_tagger: tag,  // Will be stored as expert_tag on backend
+        }
+        
+        const tagRes = await fetch(`${API_BASE}/tags/${tid}?admin_id=${adminId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tagPayload),
+        })
+        
+        if (!tagRes.ok) {
+          console.warn(`Warning: Failed to update tag for tweet ${tid}, continuing...`)
+        }
+        
+        // POST each keyword (word_id) to words_in_tweets if any selected
+        if (keywords && keywords.length > 0) {
+          for (const wordId of keywords) {
+            const wordPayload = {
+              tweet_id: tid,
+              word_id: wordId,
+            }
+            
+            const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(wordPayload),
+            })
+            
+            if (!wordRes.ok) {
+              console.warn(`Warning: Failed to link word ${wordId} to tweet ${tid}, continuing...`)
+            }
+          }
+        }
+      }
+      
+      setMessage('')
+      alert('Admin decisions submitted!')
+      setDecisions({})
+      setCurrentIdx(0)
+    } catch (err) {
+      console.error('Submission error:', err)
+      setMessage(`Error submitting: ${err.message}`)
+    }
   }
 
   const progress = conflicts.length
     ? Math.round(
-        (Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length / conflicts.length) *
+        (Object.values(decisions).filter((v) => v?.tag).length / conflicts.length) *
           100
       )
     : 0
@@ -213,10 +273,7 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
                     variant="success"
                     size="sm"
                     onClick={submitAll}
-                    disabled={
-                      Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
-                      conflicts.length
-                    }
+                    disabled={Object.keys(decisions).length !== conflicts.length}
                   >
                     Submit All Decisions
                   </Button>
@@ -234,10 +291,7 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
               variant="primary"
               size="lg"
               onClick={submitAll}
-              disabled={
-                Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
-                conflicts.length
-              }
+              disabled={Object.keys(decisions).length !== conflicts.length}
             >
               Submit All Decisions
             </Button>
