@@ -64,9 +64,11 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setMessage('Please select at least one keyword for POSITIVE tags.')
       return
     }
+    // For non-POSITIVE tags, clear keywords
+    const kwordsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
     setSelections({
       ...selections,
-      [current.tweet_id]: { tag: currentTag, keywords: currentKeywords },
+      [current.tweet_id]: { tag: currentTag, keywords: kwordsToSave },
     })
     setMessage('Decision saved for this tweet.')
     
@@ -215,11 +217,14 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                 <p className="lead">{current.tweet_content}</p>
                 <div className="mt-3">
                   <label className="form-label fw-bold small">
-                    Select keywords (multiple allowed): {currentTag === 'POSITIVE' ? <span className="text-danger">*</span> : <span className="text-muted">(optional)</span>}
+                    Select keywords (multiple allowed):
+                    {currentTag === 'POSITIVE' ? <span className="text-danger"> *</span> : <span className="text-muted text-decoration-line-through"> (not applicable)</span>}
                   </label>
                   <div className="d-flex flex-wrap">
                     {loadingKeywords ? (
                       <small className="text-muted">Loading keywords...</small>
+                    ) : currentTag !== 'POSITIVE' ? (
+                      <small className="text-muted">Keywords only available for POSITIVE tags</small>
                     ) : keywords.length === 0 ? (
                       <small className="text-muted">No keywords available</small>
                     ) : (
