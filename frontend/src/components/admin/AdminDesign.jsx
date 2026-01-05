@@ -107,8 +107,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
         // PUT tag entry with admin_id (sets expert_tag)
         const tagPayload = {
           tweet_id: tid,
-          expert_tag: tag, // field for admin override
-          admin_id: adminId,
+          label_first_tagger: tag,  // Backend will set this as expert_tag when admin_id is provided
         }
         
         const tagRes = await fetch(`${API_BASE}/tags/${tid}?admin_id=${adminId}`, {
