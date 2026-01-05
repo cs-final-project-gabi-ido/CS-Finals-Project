@@ -38,7 +38,7 @@ class tag(Base):
     second_tagger_id = Column(Integer)
     label_first_tagger = Column(Text)
     label_second_tagger = Column(Text)
-    expert_tag = Column(Text)
+    expert_tag = Column(Text, nullable=True)  # Set when admin submits override
 
 class word_in_tweet(Base):
     __tablename__ = "words_in_tweets"
