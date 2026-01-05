@@ -1,16 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Button, Form, Row, Col } from 'react-bootstrap'
 
-// MOCK KEYWORDS: replace with DB fetch later
-const KEYWORDS = [
-  'keyword tbd 1',
-  'keyword tbd 2',
-  'keyword tbd 3',
-  'keyword tbd 4',
-  'keyword tbd 5',
-  'keyword tbd 6',
-  'keyword tbd 7',
-]
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -18,6 +9,28 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
+  const [keywords, setKeywords] = useState([])
+  const [loadingKeywords, setLoadingKeywords] = useState(true)
+
+  // Fetch keywords from API on mount
+  useEffect(() => {
+    const fetchKeywords = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/keywords/`)
+        if (res.ok) {
+          const data = await res.json()
+          setKeywords(data)
+        } else {
+          console.error('Failed to fetch keywords')
+        }
+      } catch (err) {
+        console.error('Error fetching keywords:', err)
+      } finally {
+        setLoadingKeywords(false)
+      }
+    }
+    fetchKeywords()
+  }, [])
 
   const current = tweets[currentIndex]
 
@@ -28,27 +41,32 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setCurrentKeywords([])
       return
     }
-    const saved = selections[current.id]
+    const saved = selections[current.tweet_id]
     setCurrentTag(saved?.tag || null)
     setCurrentKeywords(saved?.keywords || [])
     setMessage('')
   }, [currentIndex, current, selections])
 
-  const toggleKeyword = (kw) => {
+  const toggleKeyword = (wordId) => {
     setCurrentKeywords((prev) =>
-      prev.includes(kw) ? prev.filter((k) => k !== kw) : [...prev, kw]
+      prev.includes(wordId) ? prev.filter((id) => id !== wordId) : [...prev, wordId]
     )
   }
 
   const saveDecision = () => {
     setMessage('')
-    if (!currentTag || currentKeywords.length === 0) {
-      setMessage('Please select a tag and at least one keyword before saving.')
+    if (!currentTag) {
+      setMessage('Please select a tag before saving.')
+      return
+    }
+    // Keywords are required only for POSITIVE tags
+    if (currentTag === 'POSITIVE' && currentKeywords.length === 0) {
+      setMessage('Please select at least one keyword for POSITIVE tags.')
       return
     }
     setSelections({
       ...selections,
-      [current.id]: { tag: currentTag, keywords: currentKeywords },
+      [current.tweet_id]: { tag: currentTag, keywords: currentKeywords },
     })
     setMessage('Decision saved for this tweet.')
     
@@ -70,21 +88,93 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     }
   }
 
-  const handleSubmitAll = () => {
-    if (
-      Object.keys(selections).length !== tweets.length ||
-      Object.values(selections).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
-    ) {
-      setMessage('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
+  const handleSubmitAll = async () => {
+    // Check all tweets have selections with tags
+    if (Object.keys(selections).length !== tweets.length) {
+      setMessage('Please tag all tweets before submitting.')
       return
     }
-    console.log('Tagger submissions:', { taggerId, selections })
-    alert('Taggings submitted!')
+    // Check POSITIVE tags have keywords
+    const invalidPositive = Object.values(selections).some(
+      (v) => !v?.tag || (v.tag === 'POSITIVE' && (!v.keywords || v.keywords.length === 0))
+    )
+    if (invalidPositive) {
+      setMessage('Please select at least one keyword for all POSITIVE tags.')
+      return
+    }
+    
+    try {
+      setMessage('Submitting...')
+      
+      // For each tweet, POST tag entry once, then POST keywords to words_in_tweets
+      for (const [tweetId, decision] of Object.entries(selections)) {
+        const tid = parseInt(tweetId)
+        const { tag, keywords } = decision
+        
+        // Fetch current tag state to determine which tagger slot to fill
+        const tagRes = await fetch(`${API_BASE}/tags/${tid}`)
+        let tagData = null
+        if (tagRes.ok) {
+          tagData = await tagRes.json()
+        }
+        
+        // Determine if this is first or second tagger
+        const isFirstTagger = !tagData || !tagData.first_tagger_id
+        
+        // POST/PUT tag entry ONCE for this tweet
+        const tagPayload = {
+          tweet_id: tid,
+          [isFirstTagger ? 'first_tagger_id' : 'second_tagger_id']: taggerId,
+          [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: tag,
+        }
+        
+        const method = tagData ? 'PUT' : 'POST'
+        const tagUrl = tagData ? `${API_BASE}/tags/${tid}` : `${API_BASE}/tags/`
+        
+        const tagResult = await fetch(tagUrl, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tagPayload),
+        })
+        
+        if (!tagResult.ok) {
+          throw new Error(`Failed to submit tag for tweet ${tid}`)
+        }
+        
+        // Now POST each keyword (word_id) to words_in_tweets
+        for (const wordId of keywords) {
+          const wordPayload = {
+            tweet_id: tid,
+            word_id: wordId,
+          }
+          
+          const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(wordPayload),
+          })
+          
+          if (!wordRes.ok) {
+            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tid}, continuing...`)
+            // Don't throw, allow other keywords to be submitted
+          }
+        }
+      }
+      
+      setMessage('')
+      alert('All taggings submitted successfully!')
+      // Reset selections after successful submit
+      setSelections({})
+      setCurrentIndex(0)
+    } catch (err) {
+      console.error('Submission error:', err)
+      setMessage(`Error submitting: ${err.message}`)
+    }
   }
 
   const progress = tweets.length
     ? Math.round(
-        (Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length / tweets.length) *
+        (Object.values(selections).filter((v) => v?.tag).length / tweets.length) *
           100
       )
     : 0
@@ -119,24 +209,32 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
             <Card className="mb-4 shadow-sm">
               <Card.Header className="bg-light">
                 <span className="badge bg-info">Tweet {currentIndex + 1}</span>
-                <span className="ms-2 text-muted small">by @{current.author}</span>
+                <span className="ms-2 text-muted small">by @{current.tweet_author_name}</span>
               </Card.Header>
               <Card.Body>
-                <p className="lead">{current.content}</p>
+                <p className="lead">{current.tweet_content}</p>
                 <div className="mt-3">
-                  <label className="form-label fw-bold small">Select keywords (multiple allowed):</label>
+                  <label className="form-label fw-bold small">
+                    Select keywords (multiple allowed): {currentTag === 'POSITIVE' ? <span className="text-danger">*</span> : <span className="text-muted">(optional)</span>}
+                  </label>
                   <div className="d-flex flex-wrap">
-                    {KEYWORDS.map((kw) => (
-                      <Form.Check
-                        key={kw}
-                        type="checkbox"
-                        id={`kw-${current.id}-${kw}`}
-                        label={kw}
-                        className="me-3 mb-2"
-                        checked={currentKeywords.includes(kw)}
-                        onChange={() => toggleKeyword(kw)}
-                      />
-                    ))}
+                    {loadingKeywords ? (
+                      <small className="text-muted">Loading keywords...</small>
+                    ) : keywords.length === 0 ? (
+                      <small className="text-muted">No keywords available</small>
+                    ) : (
+                      keywords.map((kw) => (
+                        <Form.Check
+                          key={kw.word_id}
+                          type="checkbox"
+                          id={`kw-${currentIndex}-${kw.word_id}`}
+                          label={kw.word_text}
+                          className="me-2"
+                          checked={currentKeywords.includes(kw.word_id)}
+                          onChange={() => toggleKeyword(kw.word_id)}
+                        />
+                      ))
+                    )}
                   </div>
                 </div>
               </Card.Body>
@@ -180,10 +278,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                   <Button
                     variant="success"
                     onClick={handleSubmitAll}
-                    disabled={
-                      Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
-                      tweets.length
-                    }
+                    disabled={Object.keys(selections).length !== tweets.length}
                   >
                     Submit All Taggings
                   </Button>

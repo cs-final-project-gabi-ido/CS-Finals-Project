@@ -1,16 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
 
-// MOCK KEYWORDS: replace with DB fetch later
-const KEYWORDS = [
-  'keyword tbd 1',
-  'keyword tbd 2',
-  'keyword tbd 3',
-  'keyword tbd 4',
-  'keyword tbd 5',
-  'keyword tbd 6',
-  'keyword tbd 7',
-]
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 export default function AdminDesign({ conflicts = [], loading = false }) {
   const [decisions, setDecisions] = useState({})
@@ -18,6 +9,28 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
+  const [keywords, setKeywords] = useState([])
+  const [loadingKeywords, setLoadingKeywords] = useState(true)
+
+  // Fetch keywords from API on mount
+  useEffect(() => {
+    const fetchKeywords = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/keywords/`)
+        if (res.ok) {
+          const data = await res.json()
+          setKeywords(data)
+        } else {
+          console.error('Failed to fetch keywords')
+        }
+      } catch (err) {
+        console.error('Error fetching keywords:', err)
+      } finally {
+        setLoadingKeywords(false)
+      }
+    }
+    fetchKeywords()
+  }, [])
 
   const current = conflicts[currentIdx]
 
@@ -28,14 +41,19 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
     setMessage('')
   }, [currentIdx, current, decisions])
 
-  const toggleKeyword = (kw) => {
-    setCurrentKeywords((prev) => (prev.includes(kw) ? prev.filter((k) => k !== kw) : [...prev, kw]))
+  const toggleKeyword = (wordId) => {
+    setCurrentKeywords((prev) => (prev.includes(wordId) ? prev.filter((id) => id !== wordId) : [...prev, wordId]))
   }
 
   const saveDecision = () => {
     setMessage('')
-    if (!currentTag || currentKeywords.length === 0) {
-      setMessage('Please choose a tag and at least one keyword, then confirm.')
+    if (!currentTag) {
+      setMessage('Please choose a tag.')
+      return
+    }
+    // Keywords are required only for POSITIVE tags
+    if (currentTag === 'POSITIVE' && currentKeywords.length === 0) {
+      setMessage('Please select at least one keyword for POSITIVE tags.')
       return
     }
     setDecisions({
@@ -50,21 +68,99 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
     }
   }
 
-  const submitAll = () => {
-    if (
-      Object.keys(decisions).length !== conflicts.length ||
-      Object.values(decisions).some((v) => !v?.tag || !v?.keywords || v.keywords.length === 0)
-    ) {
-      alert('Please complete decisions (tag + at least one keyword) for all tweets before submitting.')
+  const submitAll = async () => {
+    // Check all conflicts have decisions with tags
+    if (Object.keys(decisions).length !== conflicts.length) {
+      alert('Please make decisions for all conflicts before submitting.')
       return
     }
-    console.log('Admin decisions:', decisions)
-    alert('Admin decisions submitted!')
+    // Check POSITIVE tags have keywords
+    const invalidPositive = Object.values(decisions).some(
+      (v) => !v?.tag || (v.tag === 'POSITIVE' && (!v.keywords || v.keywords.length === 0))
+    )
+    if (invalidPositive) {
+      alert('Please select at least one keyword for all POSITIVE tags.')
+      return
+    }
+    
+    try {
+      setMessage('Submitting admin decisions...')
+      
+      // For each tweet, POST tag entry and then keywords to words_in_tweets
+      for (const [tweetId, decision] of Object.entries(decisions)) {
+        const tid = parseInt(tweetId)
+        const { tag, keywords } = decision
+        
+        // POST tag entry (admin override replaces existing)
+        const tagPayload = {
+          tweet_id: tid,
+          // Admin doesn't assign to tagger slots, just sets the correct tag
+          // Backend will handle admin override logic
+          // MOCK - deal with assigning to correct field later
+          label_first_tagger: tag,
+        }
+        
+        const tagRes = await fetch(`${API_BASE}/tags/${tid}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tagPayload),
+        })
+        
+        if (!tagRes.ok) {
+          console.warn(`Warning: Failed to update tag for tweet ${tid}, continuing...`)
+        }
+        
+        // POST each keyword (word_id) to words_in_tweets
+        for (const wordId of keywords) {
+          const wordPayload = {
+            tweet_id: tid,
+            word_id: wordId,
+          }
+          
+          const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(wordPayload),
+          })
+          
+          if (!wordRes.ok) {
+            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tid}, continuing...`)
+          }
+        }
+      }
+      
+      // MOCK: Log override decisions (in future will have proper override endpoint)
+      const overrideLog = Object.entries(decisions).map(([tweetId, decision]) => ({
+        tweet_id: parseInt(tweetId),
+        tag: decision.tag,
+        keywords: decision.keywords,
+        timestamp: new Date().toISOString(),
+      }))
+      
+      console.log('Admin overrides being logged:', overrideLog)
+      
+      // MOCK API POST to log overrides (endpoint TBD)
+      await fetch(`${API_BASE}/tags/log-override`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(overrideLog),
+      }).catch((err) => {
+        console.warn('Override logging endpoint not yet available:', err)
+      })
+      
+      setMessage('')
+      alert('Admin decisions submitted and logged!')
+      setDecisions({})
+      setCurrentIdx(0)
+    } catch (err) {
+      console.error('Submission error:', err)
+      setMessage(`Error submitting: ${err.message}`)
+    }
   }
 
   const progress = conflicts.length
     ? Math.round(
-        (Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length / conflicts.length) *
+        (Object.values(decisions).filter((v) => v?.tag).length / conflicts.length) *
           100
       )
     : 0
@@ -185,19 +281,27 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
                 </div>
 
                 <div className="mb-4">
-                  <label className="form-label small fw-bold">Correct keyword(s):</label>
+                  <label className="form-label small fw-bold">
+                    Correct keyword(s): {currentTag === 'POSITIVE' ? <span className="text-danger">*</span> : <span className="text-muted">(optional)</span>}
+                  </label>
                   <div className="d-flex flex-wrap">
-                    {KEYWORDS.map((kw) => (
-                      <Form.Check
-                        key={kw}
-                        type="checkbox"
-                        id={`admin-kw-${current.tweetId}-${kw}`}
-                        label={kw}
-                        className="me-3 mb-2"
-                        checked={currentKeywords.includes(kw)}
-                        onChange={() => toggleKeyword(kw)}
-                      />
-                    ))}
+                    {loadingKeywords ? (
+                      <small className="text-muted">Loading keywords...</small>
+                    ) : keywords.length === 0 ? (
+                      <small className="text-muted">No keywords available</small>
+                    ) : (
+                      keywords.map((kw) => (
+                        <Form.Check
+                          key={kw.word_id}
+                          type="checkbox"
+                          id={`admin-kw-${current.tweetId}-${kw.word_id}`}
+                          label={kw.word_text}
+                          className="me-3 mb-2"
+                          checked={currentKeywords.includes(kw.word_id)}
+                          onChange={() => toggleKeyword(kw.word_id)}
+                        />
+                      ))
+                    )}
                   </div>
                 </div>
                 {message && <Alert className="mt-2 mb-0 py-1" variant="warning">{message}</Alert>}
@@ -213,10 +317,7 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
                     variant="success"
                     size="sm"
                     onClick={submitAll}
-                    disabled={
-                      Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
-                      conflicts.length
-                    }
+                    disabled={Object.keys(decisions).length !== conflicts.length}
                   >
                     Submit All Decisions
                   </Button>
@@ -234,10 +335,7 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
               variant="primary"
               size="lg"
               onClick={submitAll}
-              disabled={
-                Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
-                conflicts.length
-              }
+              disabled={Object.keys(decisions).length !== conflicts.length}
             >
               Submit All Decisions
             </Button>

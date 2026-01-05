@@ -19,6 +19,6 @@ RUN npm run build
 # Alternative: use `npm install -g serve` and `serve -s dist -l 8000`
 RUN npm install -g serve
 
-EXPOSE 8000
+EXPOSE 8080
 
-CMD ["serve", "-s", "dist", "-l", "8000"]
+CMD ["serve", "-s", "dist", "-l", "8080"]
