@@ -174,7 +174,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
 
   const progress = tweets.length
     ? Math.round(
-        (Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length / tweets.length) *
+        (Object.values(selections).filter((v) => v?.tag).length / tweets.length) *
           100
       )
     : 0
@@ -278,10 +278,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                   <Button
                     variant="success"
                     onClick={handleSubmitAll}
-                    disabled={
-                      Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
-                      tweets.length
-                    }
+                    disabled={Object.keys(selections).length !== tweets.length}
                   >
                     Submit All Taggings
                   </Button>

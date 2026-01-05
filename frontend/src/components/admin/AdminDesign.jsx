@@ -160,7 +160,7 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
 
   const progress = conflicts.length
     ? Math.round(
-        (Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length / conflicts.length) *
+        (Object.values(decisions).filter((v) => v?.tag).length / conflicts.length) *
           100
       )
     : 0
@@ -317,10 +317,7 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
                     variant="success"
                     size="sm"
                     onClick={submitAll}
-                    disabled={
-                      Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
-                      conflicts.length
-                    }
+                    disabled={Object.keys(decisions).length !== conflicts.length}
                   >
                     Submit All Decisions
                   </Button>
@@ -338,10 +335,7 @@ export default function AdminDesign({ conflicts = [], loading = false }) {
               variant="primary"
               size="lg"
               onClick={submitAll}
-              disabled={
-                Object.values(decisions).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
-                conflicts.length
-              }
+              disabled={Object.keys(decisions).length !== conflicts.length}
             >
               Submit All Decisions
             </Button>
