@@ -67,9 +67,11 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
       setMessage('Please select at least one keyword for POSITIVE tags.')
       return
     }
+    // For non-POSITIVE tags, clear keywords
+    const kwordsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
     setDecisions({
       ...decisions,
-      [current.tweetId]: { tag: currentTag, keywords: currentKeywords },
+      [current.tweetId]: { tag: currentTag, keywords: kwordsToSave },
     })
     setMessage('Decision saved.')
     
@@ -97,7 +99,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
     try {
       setMessage('Submitting admin decisions...')
       
-      // For each conflict, PUT tag entry with admin_id and then POST keywords to words_in_tweets
+      // For each conflict, PUT tag entry with admin_id, delete old keywords, POST new keywords
       for (const [tweetId, decision] of Object.entries(decisions)) {
         const tid = parseInt(tweetId)
         const { tag, keywords } = decision
@@ -119,7 +121,16 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
           console.warn(`Warning: Failed to update tag for tweet ${tid}, continuing...`)
         }
         
-        // POST each keyword (word_id) to words_in_tweets if any selected
+        // Delete all old keyword associations for this tweet
+        const deleteRes = await fetch(`${API_BASE}/words_in_tweets/${tid}`, {
+          method: 'DELETE',
+        })
+        
+        if (!deleteRes.ok) {
+          console.warn(`Warning: Failed to delete old keywords for tweet ${tid}, continuing...`)
+        }
+        
+        // POST each new keyword (word_id) to words_in_tweets if any selected
         if (keywords && keywords.length > 0) {
           for (const wordId of keywords) {
             const wordPayload = {
@@ -274,11 +285,14 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
 
                 <div className="mb-4">
                   <label className="form-label small fw-bold">
-                    Correct keyword(s): {currentTag === 'POSITIVE' ? <span className="text-danger">*</span> : <span className="text-muted">(optional)</span>}
+                    Correct keyword(s):
+                    {currentTag === 'POSITIVE' ? <span className="text-danger"> *</span> : <span className="text-muted text-decoration-line-through"> (not applicable)</span>}
                   </label>
                   <div className="d-flex flex-wrap">
                     {loadingKeywords ? (
                       <small className="text-muted">Loading keywords...</small>
+                    ) : currentTag !== 'POSITIVE' ? (
+                      <small className="text-muted">Keywords only available for POSITIVE tags</small>
                     ) : keywords.length === 0 ? (
                       <small className="text-muted">No keywords available</small>
                     ) : (

@@ -111,3 +111,20 @@ def delete_word_in_tweet(
     link_query.delete(synchronize_session=False)
     db.commit()
     return None
+
+# --- DELETE ALL WORDS FOR A TWEET ---
+@router.delete("/{tweet_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_all_words_in_tweet(
+    tweet_id: int, 
+    db: Session = Depends(get_db)
+):  
+    tweet_exists = db.query(models.Tweet).filter(models.Tweet.tweet_id == tweet_id).first()
+    if not tweet_exists:
+        raise HTTPException(status_code=404, detail="Tweet doesn't exist")
+    
+    # Delete all word-tweet associations for this tweet
+    db.query(models.word_in_tweet).filter(
+        models.word_in_tweet.tweet_id == tweet_id
+    ).delete(synchronize_session=False)
+    db.commit()
+    return None
