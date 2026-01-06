@@ -24,6 +24,7 @@ class TaggerRead(TaggerBase):
         
 # --- TWEET SCHEMAS ---
 class TweetBase(BaseModel):
+    tweet_id: int
     tweet_url: Optional[str] = ""
     tweet_author_id: Optional[int] = None
     tweet_author_name: Optional[str] = None
@@ -34,7 +35,7 @@ class TweetCreate(TweetBase):
     pass
 
 class TweetRead(TweetBase):
-    tweet_id: int
+    pass
 
     model_config = ConfigDict(from_attributes=True) #this is the part that we do the serlization, and making the data as a dictionary 
 
