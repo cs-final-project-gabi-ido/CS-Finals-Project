@@ -12,7 +12,7 @@ class Tagger(Base):
 
 class Tweet(Base):
     __tablename__ = "tweets"
-    tweet_id = Column(Integer, primary_key=True)
+    tweet_id = Column(Text, primary_key=True)
     tweet_url = Column(String)
     tweet_author_id = Column(Integer)
     tweet_author_name = Column(String)

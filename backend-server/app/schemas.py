@@ -24,7 +24,7 @@ class TaggerRead(TaggerBase):
         
 # --- TWEET SCHEMAS ---
 class TweetBase(BaseModel):
-    tweet_id: int
+    tweet_id: str
     tweet_url: Optional[str] = ""
     tweet_author_id: Optional[int] = None
     tweet_author_name: Optional[str] = None
