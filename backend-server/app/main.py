@@ -4,14 +4,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
 from .routers import taggers, tweets, x_users, tags, keywords, keywords_in_tweets, log
 from contextlib import asynccontextmanager
-# ייבוא הפונקציות מקובץ האלסטיק החדש שיצרנו
 
-# --- Lifespan: ניהול מחזור חיים נקי ---
 
-# --- יצירת האפליקציה ---
 app = FastAPI()
 
-# CORS: allow frontend (set CORS_ALLOW_ORIGINS env to a comma-separated list)
 origins_env = os.getenv("CORS_ALLOW_ORIGINS", "*")
 allow_origins = [o.strip() for o in origins_env.split(",") if o.strip()]
 
