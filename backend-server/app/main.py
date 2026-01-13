@@ -3,7 +3,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
 from .routers import taggers, tweets, x_users, tags, keywords, keywords_in_tweets, log
-from contextlib import asynccontextmanager
 
 
 app = FastAPI()
