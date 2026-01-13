@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, database
 from sqlalchemy.exc import SQLAlchemyError
 
-router = APIRouter(prefix="/logs", tags=["taggers"])
+router = APIRouter(prefix="/logs", tags=["Logs"])
 
 @router.get("/tagsLogs", response_model=list[schemas.TagsLogRead])
 def get_tagging_logs(db: Session = Depends(database.get_db)):

@@ -1,5 +1,7 @@
 from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime
+
 
 # the purpose of this file is validation and serialization of the data that we get and post to our db
 # the library pydantic is a popular library for data validation and data managment
@@ -109,7 +111,7 @@ class TagsLogCreate(TagsLogBase):
     
 class TagsLogRead(TagsLogBase):
     log_id: int
-    log_created_at: Optional[str] = None
+    log_created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -124,6 +126,6 @@ class ExpertReviewCreate(ExpertReviewBase):
     pass
 class ExpertReviewRead(ExpertReviewBase):
     review_id: int
-    created_at: Optional[str] = None
+    created_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
