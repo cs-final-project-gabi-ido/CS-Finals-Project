@@ -97,3 +97,33 @@ class WordInTweetCreate(WordInTweetBase):
 class WordInTweetRead(WordInTweetBase):
     # No single 'id' field because it uses a composite key
     model_config = ConfigDict(from_attributes=True)
+
+# --- TAGS LOG SCHEMAS ---
+class TagsLogBase(BaseModel):
+    tagger_id: Optional[int] = None
+    tweet_id: Optional[int] = None
+    label: Optional[str] = None
+    keywords: Optional[list[str]] = None   
+class TagsLogCreate(TagsLogBase):
+    pass   
+    
+class TagsLogRead(TagsLogBase):
+    log_id: int
+    log_created_at: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+# --- EXPERT REVIEW SCHEMAS ---
+class ExpertReviewBase(BaseModel): 
+    admin_id: Optional[int] = None
+    tweet_id: Optional[int] = None
+    label: Optional[str] = None
+    action: Optional[str] = None
+    keywords: Optional[list[str]] = None
+class ExpertReviewCreate(ExpertReviewBase):
+    pass
+class ExpertReviewRead(ExpertReviewBase):
+    review_id: int
+    created_at: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
