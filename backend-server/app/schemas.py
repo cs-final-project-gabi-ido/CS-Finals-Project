@@ -1,5 +1,7 @@
 from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime
+
 
 # the purpose of this file is validation and serialization of the data that we get and post to our db
 # the library pydantic is a popular library for data validation and data managment
@@ -7,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 # --- TAGGER SCHEMAS ---
 class TaggerBase(BaseModel):
-    id: int = Field(..., alias="tagger_id")
+    id: str = Field(..., alias="tagger_id")
     tagger_name: Optional[str] 
     is_admin : Optional[bool] 
     tagger_email: Optional[str]
@@ -42,7 +44,7 @@ class TweetRead(TweetBase):
 
 # --- XUSER (Author) SCHEMAS ---
 class XUserBase(BaseModel):
-    user_id: int
+    user_id: str
     user_name: Optional[str] = None
     user_x_account_url: Optional[str] = None
     user_location: Optional[str] = None
@@ -73,8 +75,8 @@ class Keyword(KeywordBase):
 # --- TAG SCHEMAS ---
 class TagBase(BaseModel):
     tweet_id: int
-    first_tagger_id: Optional[int] = None
-    second_tagger_id: Optional[int] = None
+    first_tagger_id: Optional[str] = None
+    second_tagger_id: Optional[str] = None
     label_first_tagger: Optional[str] = None
     label_second_tagger: Optional[str] = None
     expert_tag : Optional[str] = None
@@ -89,11 +91,41 @@ class TagCreate(TagBase):
 # --- WORDS IN TWEETS SCHEMAS ---
 class WordInTweetBase(BaseModel):
     word_id: int
-    tweet_id: int
+    tweet_id: str
 
 class WordInTweetCreate(WordInTweetBase):
     pass
 
 class WordInTweetRead(WordInTweetBase):
     # No single 'id' field because it uses a composite key
+    model_config = ConfigDict(from_attributes=True)
+
+# --- TAGS LOG SCHEMAS ---
+class TagsLogBase(BaseModel):
+    tagger_id: Optional[str] = None
+    tweet_id: Optional[str] = None
+    label: Optional[str] = None
+    keywords: Optional[list[str]] = None   
+class TagsLogCreate(TagsLogBase):
+    pass   
+    
+class TagsLogRead(TagsLogBase):
+    log_id: int
+    log_created_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+# --- EXPERT REVIEW SCHEMAS ---
+class ExpertReviewBase(BaseModel): 
+    admin_id: Optional[str] = None
+    tweet_id: Optional[str] = None
+    label: Optional[str] = None
+    action: Optional[str] = None
+    keywords: Optional[list[str]] = None
+class ExpertReviewCreate(ExpertReviewBase):
+    pass
+class ExpertReviewRead(ExpertReviewBase):
+    review_id: int
+    created_at: Optional[datetime] = None
+
     model_config = ConfigDict(from_attributes=True)

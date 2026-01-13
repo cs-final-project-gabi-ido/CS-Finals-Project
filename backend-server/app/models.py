@@ -1,10 +1,10 @@
-from sqlalchemy import Column, Integer, String, Boolean, Text, JSON
+from sqlalchemy import ARRAY, BigInteger, Column, DateTime, Integer, String, Boolean, Text, JSON, func
 from .database import Base
 
 class Tagger(Base):
     __tablename__ = "taggers"
 
-    tagger_id = Column(Integer, primary_key=True)
+    tagger_id = Column(Text, primary_key=True)
     tagger_name = Column(String)
     is_admin = Column(Boolean)
     tagger_email = Column(String)
@@ -14,14 +14,14 @@ class Tweet(Base):
     __tablename__ = "tweets"
     tweet_id = Column(Text, primary_key=True)
     tweet_url = Column(String)
-    tweet_author_id = Column(Integer)
+    tweet_author_id = Column(Text)
     tweet_author_name = Column(String)
     tweet_content = Column(Text, nullable=True)
     tweet_raw_jaon = Column(JSON, nullable=True)
 
 class x_user(Base):
     __tablename__ = "x_users"
-    user_id =  Column(Integer, primary_key=True)
+    user_id =  Column(Text, primary_key=True)
     user_name = Column(String, nullable=False)
     user_x_account_url = Column(String, nullable=False)
     user_location = Column(String, nullable=False)
@@ -33,9 +33,9 @@ class keyword(Base):
 
 class tag(Base):
     __tablename__ = "tags"
-    tweet_id = Column(Integer, primary_key=True)
-    first_tagger_id = Column(Integer)
-    second_tagger_id = Column(Integer)
+    tweet_id = Column(Text, primary_key=True)
+    first_tagger_id = Column(Text)
+    second_tagger_id = Column(Text)
     label_first_tagger = Column(Text)
     label_second_tagger = Column(Text)
     expert_tag = Column(Text)
@@ -43,6 +43,46 @@ class tag(Base):
 class word_in_tweet(Base):
     __tablename__ = "words_in_tweets"
     word_id = Column(Integer, primary_key=True)
-    tweet_id = Column(Integer, primary_key=True)
+    tweet_id = Column(Text, primary_key=True)
 
     
+class TagsLog(Base):
+    __tablename__ = "tags_logs"
+    log_id = Column(
+        BigInteger,
+        primary_key=True,
+        index=True
+    )
+    log_created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now()
+    )
+
+    tagger_id = Column(Text, nullable=True)
+    tweet_id = Column(Text, nullable=True)
+    label = Column(Text, nullable=True)
+
+    keywords = Column(ARRAY(Text), nullable=True)
+
+
+class ExpertReview(Base):
+    __tablename__ = "expert_reviews"
+    review_id = Column(
+        BigInteger,
+        primary_key=True,
+        index=True
+    )
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now()
+    )
+
+    admin_id = Column(Text, nullable=True)
+    tweet_id = Column(Text, nullable=True)
+
+    label = Column(Text, nullable=True)
+    action = Column(Text, nullable=True)
+
+    keywords = Column(ARRAY(Text), nullable=True)
