@@ -29,14 +29,14 @@ def read_tags(skip: int = 0, limit: int = 100000, db: Session = Depends(get_db))
     return db.query(models.tag).offset(skip).limit(limit).all()
 
 @router.get("/{tweet_id}", response_model=schemas.TagCreate)
-def read_tag(tweet_id: int, db: Session = Depends(get_db)):
+def read_tag(tweet_id: str, db: Session = Depends(get_db)):
     db_tag = db.query(models.tag).filter(models.tag.tweet_id == tweet_id).first()
     if not db_tag:
         raise HTTPException(status_code=404, detail="tag not found")
     return db_tag
 
 @router.put("/{tweet_id}", response_model=schemas.TagCreate)
-def update_tag(tweet_id: int, tag_update: schemas.TagBase, db: Session = Depends(get_db)):
+def update_tag(tweet_id: str, tag_update: schemas.TagBase, db: Session = Depends(get_db)):
     db_tag = db.query(models.tag).filter(models.tag.tweet_id == tweet_id).first()
     if not db_tag:
         raise HTTPException(status_code=404, detail="tag not found")
@@ -53,7 +53,7 @@ def update_tag(tweet_id: int, tag_update: schemas.TagBase, db: Session = Depends
     return db_tag
 
 @router.delete("/{tweet_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_tag(tweet_id: int, db: Session = Depends(get_db)):
+def delete_tag(tweet_id: str, db: Session = Depends(get_db)):
     db_tag = db.query(models.tag).filter(models.tag.tweet_id == tweet_id).first()
     if not db_tag:
         raise HTTPException(status_code=404, detail="tag not found")

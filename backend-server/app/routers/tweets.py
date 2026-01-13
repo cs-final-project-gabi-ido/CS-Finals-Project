@@ -11,8 +11,8 @@ def get_all_tweets(db: Session = Depends(database.get_db)):
     return tweets
 
 @router.get("/{tweet_id}", response_model=schemas.TweetRead)
-def get_tweet_by_id(tweet_id: int, db:Session = Depends(database.get_db)):
-    tweet = db.query(models.Tweet).filter(models.Tweet.tweet_id == tweet_id).first()
+def get_tweet_by_id(tweet_id: str, db:Session = Depends(database.get_db)):
+    tweet = db.query(models.Tweet).filter(models.Tweet.tweet_id == str(tweet_id)).first()
     if not tweet:
         raise HTTPException(status_code=404, detail="tweet not found")
     return tweet
