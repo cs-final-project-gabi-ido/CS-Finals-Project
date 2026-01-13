@@ -54,7 +54,7 @@ def read_words_in_tweets(
 @router.get("/{word_id}/{tweet_id}", response_model=schemas.WordInTweetRead)
 def read_word_in_tweet_by_id(
     word_id: int, 
-    tweet_id: int, 
+    tweet_id: str, 
     db: Session = Depends(get_db)
 ):
     link = db.query(models.word_in_tweet).filter(
