@@ -70,7 +70,7 @@ def read_word_in_tweet_by_id(
 # Changed path to just receive the tweet_id
 @router.get("/{tweet_id}", response_model=List[schemas.WordInTweetRead])
 def read_words_by_tweet_id(
-    tweet_id: int, 
+    tweet_id: str, 
     db: Session = Depends(get_db)
 ):
     tweet_exists = db.query(models.Tweet).filter(models.Tweet.tweet_id == tweet_id).first()
@@ -115,7 +115,7 @@ def delete_word_in_tweet(
 # --- DELETE ALL WORDS FOR A TWEET ---
 @router.delete("/{tweet_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_all_words_in_tweet(
-    tweet_id: int, 
+    tweet_id: str, 
     db: Session = Depends(get_db)
 ):  
     tweet_exists = db.query(models.Tweet).filter(models.Tweet.tweet_id == tweet_id).first()

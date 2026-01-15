@@ -101,39 +101,38 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
       
       // For each conflict, PUT tag entry with admin_id, delete old keywords, POST new keywords
       for (const [tweetId, decision] of Object.entries(decisions)) {
-        const tid = parseInt(tweetId)
         const { tag, keywords } = decision
         
         // PUT tag entry with admin_id (sets expert_tag)
         const tagPayload = {
-          tweet_id: tid,
+          tweet_id: tweetId,
           label_first_tagger: tag,  // Backend will set this as expert_tag when admin_id is provided
         }
         
-        const tagRes = await fetch(`${API_BASE}/tags/${tid}?admin_id=${adminId}`, {
+        const tagRes = await fetch(`${API_BASE}/tags/${tweetId}?admin_id=${adminId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(tagPayload),
         })
         
         if (!tagRes.ok) {
-          console.warn(`Warning: Failed to update tag for tweet ${tid}, continuing...`)
+          console.warn(`Warning: Failed to update tag for tweet ${tweetId}, continuing...`)
         }
         
         // Delete all old keyword associations for this tweet
-        const deleteRes = await fetch(`${API_BASE}/words_in_tweets/${tid}`, {
+        const deleteRes = await fetch(`${API_BASE}/words_in_tweets/${tweetId}`, {
           method: 'DELETE',
         })
         
         if (!deleteRes.ok) {
-          console.warn(`Warning: Failed to delete old keywords for tweet ${tid}, continuing...`)
+          console.warn(`Warning: Failed to delete old keywords for tweet ${tweetId}, continuing...`)
         }
         
         // POST each new keyword (word_id) to words_in_tweets if any selected
         if (keywords && keywords.length > 0) {
           for (const wordId of keywords) {
             const wordPayload = {
-              tweet_id: tid,
+              tweet_id: tweetId,
               word_id: wordId,
             }
             
@@ -144,7 +143,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
             })
             
             if (!wordRes.ok) {
-              console.warn(`Warning: Failed to link word ${wordId} to tweet ${tid}, continuing...`)
+              console.warn(`Warning: Failed to link word ${wordId} to tweet ${tweetId}, continuing...`)
             }
           }
         }

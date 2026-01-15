@@ -51,7 +51,7 @@ def read_tag(tweet_id: str, db: Session = Depends(get_db)):
     return db_tag
 
 @router.put("/{tweet_id}", response_model=schemas.TagCreate)
-def update_tag(tweet_id: str, tag_update: schemas.TagBase, admin_id: int = None, db: Session = Depends(get_db)):
+def update_tag(tweet_id: str, tag_update: schemas.TagBase, admin_id: str = None, db: Session = Depends(get_db)):
     db_tag = db.query(models.tag).filter(models.tag.tweet_id == str(tweet_id)).first()
     if not db_tag:
         raise HTTPException(status_code=404, detail="tag not found")
