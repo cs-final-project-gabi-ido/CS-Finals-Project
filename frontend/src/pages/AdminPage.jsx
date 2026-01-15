@@ -103,7 +103,7 @@ export default function AdminPage({ user, onLogout }) {
         {error && <Alert variant="danger">{error}</Alert>}
 
         {/* Design content */}
-        <AdminDesign conflicts={conflicts} loading={loading} adminId={user?.id} onRefresh={fetchConflicts} />
+        <AdminDesign conflicts={conflicts} loading={loading} adminId={user?.id} />
       </Container>
     </div>
   )

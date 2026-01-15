@@ -14,7 +14,7 @@ const KEYWORDS = [
   'keyword tbd 7',
 ]
 
-export default function AdminDesign({ conflicts = [], loading = false, adminId, onRefresh }) {
+export default function AdminDesign({ conflicts = [], loading = false, adminId }) {
   const [decisions, setDecisions] = useState({})
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
