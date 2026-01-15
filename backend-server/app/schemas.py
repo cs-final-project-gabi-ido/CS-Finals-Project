@@ -74,7 +74,7 @@ class Keyword(KeywordBase):
 
 # --- TAG SCHEMAS ---
 class TagBase(BaseModel):
-    tweet_id: int
+    tweet_id: str
     first_tagger_id: Optional[str] = None
     second_tagger_id: Optional[str] = None
     label_first_tagger: Optional[str] = None

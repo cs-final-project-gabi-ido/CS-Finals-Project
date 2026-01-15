@@ -110,11 +110,10 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       
       // For each tweet, POST tag entry once, then POST keywords to words_in_tweets
       for (const [tweetId, decision] of Object.entries(selections)) {
-        const tid = parseInt(tweetId)
         const { tag, keywords } = decision
         
         // Fetch current tag state to determine which tagger slot to fill
-        const tagRes = await fetch(`${API_BASE}/tags/${tid}`)
+        const tagRes = await fetch(`${API_BASE}/tags/${tweetId}`)
         let tagData = null
         if (tagRes.ok) {
           tagData = await tagRes.json()
@@ -125,13 +124,13 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         
         // POST/PUT tag entry ONCE for this tweet
         const tagPayload = {
-          tweet_id: tid,
+          tweet_id: tweetId,
           [isFirstTagger ? 'first_tagger_id' : 'second_tagger_id']: taggerId,
           [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: tag,
         }
         
         const method = tagData ? 'PUT' : 'POST'
-        const tagUrl = tagData ? `${API_BASE}/tags/${tid}` : `${API_BASE}/tags/`
+        const tagUrl = tagData ? `${API_BASE}/tags/${tweetId}` : `${API_BASE}/tags/`
         
         const tagResult = await fetch(tagUrl, {
           method,
@@ -140,13 +139,13 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         })
         
         if (!tagResult.ok) {
-          throw new Error(`Failed to submit tag for tweet ${tid}`)
+          throw new Error(`Failed to submit tag for tweet ${tweetId}`)
         }
         
         // Now POST each keyword (word_id) to words_in_tweets
         for (const wordId of keywords) {
           const wordPayload = {
-            tweet_id: tid,
+            tweet_id: tweetId,
             word_id: wordId,
           }
           
@@ -157,7 +156,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
           })
           
           if (!wordRes.ok) {
-            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tid}, continuing...`)
+            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tweetId}, continuing...`)
             // Don't throw, allow other keywords to be submitted
           }
         }

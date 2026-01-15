@@ -9,12 +9,12 @@ router = APIRouter(prefix="/tags", tags=["tags"])
 @router.post("/", response_model=schemas.TagCreate, status_code=status.HTTP_201_CREATED)
 def create_tag(tag: schemas.TagCreate, admin_id: int = None, db: Session = Depends(get_db)):
     
-    tweet = db.query(models.Tweet).filter(models.Tweet.tweet_id == tag.tweet_id).first()
+    tweet = db.query(models.Tweet).filter(models.Tweet.tweet_id == str(tag.tweet_id)).first()
 
     if not tweet:
         raise HTTPException(status_code=404, detail="tweet not found in the db")
 
-    existing_tag = db.query(models.tag).filter(models.tag.tweet_id == tag.tweet_id).first()
+    existing_tag = db.query(models.tag).filter(models.tag.tweet_id == str(tag.tweet_id)).first()
     if existing_tag:
         raise HTTPException(status_code=404, detail="Tags for this tweet already exists, try the PUT route")
 
@@ -27,11 +27,12 @@ def create_tag(tag: schemas.TagCreate, admin_id: int = None, db: Session = Depen
         
         # Create tag with expert_tag instead of tagger slots
         db_tag = models.tag(
-            tweet_id=tag.tweet_id,
+            tweet_id=str(tag.tweet_id),
             expert_tag=tag.label_first_tagger  # Use the tag value as expert_tag
         )
     else:
-        db_tag = models.tag(**tag.model_dump())
+        # Use model_dump with exclude_unset to only include fields that were actually provided
+        db_tag = models.tag(**tag.model_dump(exclude_unset=True))
     
     db.add(db_tag)
     db.commit()
@@ -50,8 +51,8 @@ def read_tag(tweet_id: str, db: Session = Depends(get_db)):
     return db_tag
 
 @router.put("/{tweet_id}", response_model=schemas.TagCreate)
-def update_tag(tweet_id: int, tag_update: schemas.TagBase, admin_id: int = None, db: Session = Depends(get_db)):
-    db_tag = db.query(models.tag).filter(models.tag.tweet_id == tweet_id).first()
+def update_tag(tweet_id: str, tag_update: schemas.TagBase, admin_id: int = None, db: Session = Depends(get_db)):
+    db_tag = db.query(models.tag).filter(models.tag.tweet_id == str(tweet_id)).first()
     if not db_tag:
         raise HTTPException(status_code=404, detail="tag not found")
 
