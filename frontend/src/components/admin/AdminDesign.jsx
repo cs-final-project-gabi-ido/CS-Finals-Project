@@ -23,6 +23,36 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
 
+  // Load from localStorage on mount
+  useEffect(() => {
+    const storedIndex = localStorage.getItem(`admin_${adminId}_index`)
+    const storedDecisions = localStorage.getItem(`admin_${adminId}_decisions`)
+    
+    if (storedIndex !== null) {
+      const idx = parseInt(storedIndex)
+      if (idx >= 0 && idx < conflicts.length) {
+        setCurrentIdx(idx)
+      }
+    }
+    
+    if (storedDecisions) {
+      try {
+        setDecisions(JSON.parse(storedDecisions))
+      } catch (err) {
+        console.error('Error parsing decisions from localStorage:', err)
+      }
+    }
+  }, [adminId, conflicts.length])
+
+  // Save to localStorage whenever index or decisions change
+  useEffect(() => {
+    localStorage.setItem(`admin_${adminId}_index`, currentIdx.toString())
+  }, [currentIdx, adminId])
+
+  useEffect(() => {
+    localStorage.setItem(`admin_${adminId}_decisions`, JSON.stringify(decisions))
+  }, [decisions, adminId])
+
   // Fetch keywords from API on mount
   useEffect(() => {
     const fetchKeywords = async () => {

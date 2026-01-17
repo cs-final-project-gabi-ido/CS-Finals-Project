@@ -12,6 +12,36 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
 
+  // Load from localStorage on mount
+  useEffect(() => {
+    const storedIndex = localStorage.getItem(`tagger_${taggerId}_index`)
+    const storedSelections = localStorage.getItem(`tagger_${taggerId}_selections`)
+    
+    if (storedIndex !== null) {
+      const idx = parseInt(storedIndex)
+      if (idx >= 0 && idx < tweets.length) {
+        setCurrentIndex(idx)
+      }
+    }
+    
+    if (storedSelections) {
+      try {
+        setSelections(JSON.parse(storedSelections))
+      } catch (err) {
+        console.error('Error parsing selections from localStorage:', err)
+      }
+    }
+  }, [taggerId, tweets.length])
+
+  // Save to localStorage whenever index or selections change
+  useEffect(() => {
+    localStorage.setItem(`tagger_${taggerId}_index`, currentIndex.toString())
+  }, [currentIndex, taggerId])
+
+  useEffect(() => {
+    localStorage.setItem(`tagger_${taggerId}_selections`, JSON.stringify(selections))
+  }, [selections, taggerId])
+
   // Fetch keywords from API on mount
   useEffect(() => {
     const fetchKeywords = async () => {
