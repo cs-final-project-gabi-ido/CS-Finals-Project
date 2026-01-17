@@ -416,7 +416,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                 {message && <Alert className="mt-2 mb-0 py-1" variant="success">{message}</Alert>}
                 <div className="d-grid gap-2 mt-3">
                   <Button 
-                    variant={submittedConflicts[current?.tweetId] ? 'warning' : 'primary'} 
+                    variant={submittedConflicts[current?.tweetId] ? 'info' : 'primary'} 
                     size="sm" 
                     className="w-100" 
                     onClick={handleSubmit}

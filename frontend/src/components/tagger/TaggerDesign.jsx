@@ -119,7 +119,10 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       }
       
       // Determine if this is first or second tagger
-      const isFirstTagger = !tagData || !tagData.first_tagger_id
+      // If current tagger already tagged this tweet, update their existing slot
+      const currentTaggerIsFirst = tagData?.first_tagger_id === taggerId
+      const currentTaggerIsSecond = tagData?.second_tagger_id === taggerId
+      const isFirstTagger = currentTaggerIsFirst || (!tagData || (!tagData.first_tagger_id && !currentTaggerIsSecond))
       const isUpdate = submittedTweets[tweetId]
       
       // POST/PUT tag entry ONCE for this tweet
@@ -394,7 +397,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                 {message && <div className="mt-3 text-success small">{message}</div>}
                 <div className="d-grid gap-2 mt-3">
                   <Button 
-                    variant={submittedTweets[current?.tweet_id] ? 'warning' : 'primary'} 
+                    variant={submittedTweets[current?.tweet_id] ? 'info' : 'primary'} 
                     onClick={handleSubmit}
                     disabled={isSubmitting}
                   >
