@@ -6,16 +6,19 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selections, setSelections] = useState({})
+  const [submittedTweets, setSubmittedTweets] = useState({})
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Load from localStorage on mount
   useEffect(() => {
     const storedIndex = localStorage.getItem(`tagger_${taggerId}_index`)
     const storedSelections = localStorage.getItem(`tagger_${taggerId}_selections`)
+    const storedSubmitted = localStorage.getItem(`tagger_${taggerId}_submitted`)
     
     if (storedIndex !== null) {
       const idx = parseInt(storedIndex)
@@ -29,6 +32,14 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         setSelections(JSON.parse(storedSelections))
       } catch (err) {
         console.error('Error parsing selections from localStorage:', err)
+      }
+    }
+
+    if (storedSubmitted) {
+      try {
+        setSubmittedTweets(JSON.parse(storedSubmitted))
+      } catch (err) {
+        console.error('Error parsing submitted tweets from localStorage:', err)
       }
     }
   }, [taggerId, tweets.length])
@@ -83,10 +94,10 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     )
   }
 
-  const saveDecision = () => {
+  const handleSubmit = async () => {
     setMessage('')
     if (!currentTag) {
-      setMessage('Please select a tag before saving.')
+      setMessage('Please select a tag before submitting.')
       return
     }
     // Features are required only for POSITIVE tags
@@ -94,17 +105,95 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setMessage('Please select at least one feature for POSITIVE tags.')
       return
     }
-    // For non-POSITIVE tags, clear keywords
-    const kwordsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
-    setSelections({
-      ...selections,
-      [current.tweet_id]: { tag: currentTag, keywords: kwordsToSave },
-    })
-    setMessage('Decision saved for this tweet.')
     
-    // Auto-advance to next tweet if not at the end
-    if (currentIndex < tweets.length - 1) {
-      setCurrentIndex((prev) => prev + 1)
+    try {
+      setIsSubmitting(true)
+      const tweetId = current.tweet_id
+      const kwordsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
+      
+      // Fetch current tag state to determine which tagger slot to fill
+      const tagRes = await fetch(`${API_BASE}/tags/${tweetId}`)
+      let tagData = null
+      if (tagRes.ok) {
+        tagData = await tagRes.json()
+      }
+      
+      // Determine if this is first or second tagger
+      const isFirstTagger = !tagData || !tagData.first_tagger_id
+      const isUpdate = submittedTweets[tweetId]
+      
+      // POST/PUT tag entry ONCE for this tweet
+      const tagPayload = {
+        tweet_id: tweetId,
+        [isFirstTagger ? 'first_tagger_id' : 'second_tagger_id']: taggerId,
+        [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: currentTag,
+      }
+      
+      const method = tagData ? 'PUT' : 'POST'
+      const tagUrl = tagData ? `${API_BASE}/tags/${tweetId}` : `${API_BASE}/tags/`
+      
+      const tagResult = await fetch(tagUrl, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(tagPayload),
+      })
+      
+      if (!tagResult.ok) {
+        throw new Error(`Failed to submit tag for tweet ${tweetId}`)
+      }
+      
+      // Delete old keywords if updating
+      if (isUpdate) {
+        await fetch(`${API_BASE}/words_in_tweets/${tweetId}`, {
+          method: 'DELETE',
+        })
+      }
+      
+      // POST each keyword (word_id) to words_in_tweets
+      for (const wordId of kwordsToSave) {
+        const wordPayload = {
+          tweet_id: tweetId,
+          word_id: wordId,
+        }
+        
+        const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(wordPayload),
+        })
+        
+        if (!wordRes.ok) {
+          console.warn(`Warning: Failed to link word ${wordId} to tweet ${tweetId}`)
+        }
+      }
+      
+      // Mark as submitted and save to selections
+      const newSelections = {
+        ...selections,
+        [tweetId]: { tag: currentTag, keywords: kwordsToSave },
+      }
+      const newSubmitted = {
+        ...submittedTweets,
+        [tweetId]: true,
+      }
+      
+      setSelections(newSelections)
+      setSubmittedTweets(newSubmitted)
+      localStorage.setItem(`tagger_${taggerId}_submitted`, JSON.stringify(newSubmitted))
+      
+      setMessage(isUpdate ? 'Tag updated successfully!' : 'Tag submitted successfully!')
+      
+      // Auto-advance to next tweet if not at the end
+      setTimeout(() => {
+        if (currentIndex < tweets.length - 1) {
+          setCurrentIndex((prev) => prev + 1)
+        }
+      }, 500)
+    } catch (err) {
+      console.error('Submission error:', err)
+      setMessage(`Error: ${err.message}`)
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -302,20 +391,19 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                     ? UNSURE
                   </Button>
                 </div>
-                {message && <div className="mt-3 text-danger small">{message}</div>}
+                {message && <div className="mt-3 text-success small">{message}</div>}
                 <div className="d-grid gap-2 mt-3">
-                  <Button variant="primary" onClick={saveDecision}>Save Decision</Button>
+                  <Button 
+                    variant={submittedTweets[current?.tweet_id] ? 'warning' : 'primary'} 
+                    onClick={handleSubmit}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? 'Submitting...' : submittedTweets[current?.tweet_id] ? 'Update' : 'Submit'}
+                  </Button>
                   <div className="d-flex justify-content-between">
                     <Button variant="outline-secondary" onClick={prevTweet} disabled={currentIndex===0}>Previous</Button>
                     <Button variant="outline-secondary" onClick={nextTweet} disabled={currentIndex===tweets.length-1}>Next</Button>
                   </div>
-                  <Button
-                    variant="success"
-                    onClick={handleSubmitAll}
-                    disabled={Object.keys(selections).length !== tweets.length}
-                  >
-                    Submit All Taggings
-                  </Button>
                 </div>
               </Card.Body>
             </Card>
