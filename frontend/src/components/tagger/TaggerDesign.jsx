@@ -59,9 +59,9 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setMessage('Please select a tag before saving.')
       return
     }
-    // Keywords are required only for POSITIVE tags
+    // Features are required only for POSITIVE tags
     if (currentTag === 'POSITIVE' && currentKeywords.length === 0) {
-      setMessage('Please select at least one keyword for POSITIVE tags.')
+      setMessage('Please select at least one feature for POSITIVE tags.')
       return
     }
     // For non-POSITIVE tags, clear keywords
@@ -101,7 +101,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       (v) => !v?.tag || (v.tag === 'POSITIVE' && (!v.keywords || v.keywords.length === 0))
     )
     if (invalidPositive) {
-      setMessage('Please select at least one keyword for all POSITIVE tags.')
+      setMessage('Please select at least one feature for all POSITIVE tags.')
       return
     }
     
@@ -216,16 +216,16 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                 <p className="lead">{current.tweet_content}</p>
                 <div className="mt-3">
                   <label className="form-label fw-bold small">
-                    Select keywords (multiple allowed):
-                    {currentTag === 'POSITIVE' ? <span className="text-danger"> *</span> : <span className="text-muted text-decoration-line-through"> (not applicable)</span>}
+                    Select features (multiple allowed):
+                    {currentTag === 'POSITIVE' ? <span className="text-danger"> *</span> : null}
                   </label>
                   <div className="d-flex flex-wrap">
                     {loadingKeywords ? (
                       <small className="text-muted">Loading keywords...</small>
                     ) : currentTag !== 'POSITIVE' ? (
-                      <small className="text-muted">Keywords only available for POSITIVE tags</small>
+                      <small className="text-muted">Features only available for POSITIVE tags</small>
                     ) : keywords.length === 0 ? (
-                      <small className="text-muted">No keywords available</small>
+                      <small className="text-muted">No features available</small>
                     ) : (
                       keywords.map((kw) => (
                         <Form.Check
@@ -265,11 +265,11 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                     ✗ NEGATIVE
                   </Button>
                   <Button
-                    variant={currentTag === 'NOT RELEVANT' ? 'secondary' : 'outline-secondary'}
+                    variant={currentTag === 'UNSURE' ? 'warning' : 'outline-warning'}
                     size="lg"
-                    onClick={() => setCurrentTag('NOT RELEVANT')}
+                    onClick={() => setCurrentTag('UNSURE')}
                   >
-                    ○ NOT RELEVANT
+                    ? UNSURE
                   </Button>
                 </div>
                 {message && <div className="mt-3 text-danger small">{message}</div>}

@@ -46,7 +46,17 @@ export default function AdminPage({ user, onLogout }) {
         )
 
         const detectedConflicts = (tags || [])
-          .filter((tag) => !tag.expert_tag && tag.label_first_tagger && tag.label_second_tagger && tag.label_first_tagger !== tag.label_second_tagger)
+          .filter((tag) => {
+            // Include if no expert_tag AND:
+            // 1. Tags conflict (both taggers tagged, but different), OR
+            // 2. At least one tagger was UNSURE
+            if (tag.expert_tag) return false
+            
+            const hasConflict = tag.label_first_tagger && tag.label_second_tagger && tag.label_first_tagger !== tag.label_second_tagger
+            const hasUnsure = tag.label_first_tagger === 'UNSURE' || tag.label_second_tagger === 'UNSURE'
+            
+            return hasConflict || hasUnsure
+          })
           .slice(0, BATCH_LIMIT)
           .map((tag) => {
             const tweet = tweetMap.get(tag.tweet_id) || {}

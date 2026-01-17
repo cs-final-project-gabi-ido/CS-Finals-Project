@@ -231,7 +231,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                           </Badge>
                         </div>
                         <div>
-                          <small className="text-muted">Keyword:</small>
+                          <small className="text-muted">Feature:</small>
                           <Badge bg="secondary" className="ms-2">
                             {current.tagger1.keyword}
                           </Badge>
@@ -252,7 +252,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                           </Badge>
                         </div>
                         <div>
-                          <small className="text-muted">Keyword:</small>
+                          <small className="text-muted">Feature:</small>
                           <Badge bg="secondary" className="ms-2">
                             {current.tagger2.keyword}
                           </Badge>
@@ -278,24 +278,21 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                     <Button variant={currentTag === 'NEGATIVE' ? 'danger' : 'outline-danger'} size="sm" onClick={() => setCurrentTag('NEGATIVE')}>
                       ✗ NEGATIVE
                     </Button>
-                    <Button variant={currentTag === 'NOT RELEVANT' ? 'secondary' : 'outline-secondary'} size="sm" onClick={() => setCurrentTag('NOT RELEVANT')}>
-                      ○ NOT RELEVANT
-                    </Button>
                   </div>
                 </div>
 
                 <div className="mb-4">
                   <label className="form-label small fw-bold">
-                    Correct keyword(s):
-                    {currentTag === 'POSITIVE' ? <span className="text-danger"> *</span> : <span className="text-muted text-decoration-line-through"> (not applicable)</span>}
+                    Correct feature(s):
+                    {currentTag === 'POSITIVE' ? <span className="text-danger"> *</span> : null}
                   </label>
                   <div className="d-flex flex-wrap">
                     {loadingKeywords ? (
                       <small className="text-muted">Loading keywords...</small>
                     ) : currentTag !== 'POSITIVE' ? (
-                      <small className="text-muted">Keywords only available for POSITIVE tags</small>
+                      <small className="text-muted">Features only available for POSITIVE tags</small>
                     ) : keywords.length === 0 ? (
-                      <small className="text-muted">No keywords available</small>
+                      <small className="text-muted">No features available</small>
                     ) : (
                       keywords.map((kw) => (
                         <Form.Check
