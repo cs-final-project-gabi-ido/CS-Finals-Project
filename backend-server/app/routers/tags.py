@@ -7,18 +7,33 @@ from ..database import get_db
 router = APIRouter(prefix="/tags", tags=["tags"])
 
 @router.post("/", response_model=schemas.TagCreate, status_code=status.HTTP_201_CREATED)
-def create_tag(tag: schemas.TagCreate, db: Session = Depends(get_db)):
+def create_tag(tag: schemas.TagCreate, admin_id: int = None, db: Session = Depends(get_db)):
     
-    tweet = db.query(models.Tweet).filter(models.Tweet.tweet_id == tag.tweet_id).first()
+    tweet = db.query(models.Tweet).filter(models.Tweet.tweet_id == str(tag.tweet_id)).first()
 
     if not tweet:
         raise HTTPException(status_code=404, detail="tweet not found in the db")
 
-    existing_tag = db.query(models.tag).filter(models.tag.tweet_id == tag.tweet_id).first()
+    existing_tag = db.query(models.tag).filter(models.tag.tweet_id == str(tag.tweet_id)).first()
     if existing_tag:
         raise HTTPException(status_code=404, detail="Tags for this tweet already exists, try the PUT route")
 
-    db_tag = models.tag(**tag.model_dump())
+    # If admin_id is provided, create tag with expert_tag
+    if admin_id:
+        # Verify admin exists and is_admin=True
+        admin = db.query(models.Tagger).filter(models.Tagger.tagger_id == admin_id).first()
+        if not admin or not admin.is_admin:
+            raise HTTPException(status_code=403, detail="User is not an admin")
+        
+        # Create tag with expert_tag instead of tagger slots
+        db_tag = models.tag(
+            tweet_id=str(tag.tweet_id),
+            expert_tag=tag.label_first_tagger  # Use the tag value as expert_tag
+        )
+    else:
+        # Use model_dump with exclude_unset to only include fields that were actually provided
+        db_tag = models.tag(**tag.model_dump(exclude_unset=True))
+    
     db.add(db_tag)
     db.commit()
     db.refresh(db_tag)
@@ -35,18 +50,36 @@ def read_tag(tweet_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="tag not found")
     return db_tag
 
-@router.put("/{tweet_id}", response_model=schemas.TagCreate)
-def update_tag(tweet_id: str, tag_update: schemas.TagBase, db: Session = Depends(get_db)):
+@router.get("/expert/{tweet_id}", response_model=schemas.TagBase)
+def read_expert_tag(tweet_id: str, db: Session = Depends(get_db)):
     db_tag = db.query(models.tag).filter(models.tag.tweet_id == tweet_id).first()
     if not db_tag:
         raise HTTPException(status_code=404, detail="tag not found")
+    # Return minimal TagBase payload: tweet_id and expert_tag only
+    return {"tweet_id": tweet_id, "expert_tag": db_tag.expert_tag}
 
-    if (db_tag.first_tagger_id and db_tag.second_tagger_id) and (db_tag.first_tagger_id != tag_update.first_tagger_id or db_tag.second_tagger_id != tag_update.second_tagger_id):
-        raise HTTPException(status_code=404, detail="taggers already exist to this tweet and one or two are not the same as the request taggers")
+@router.put("/{tweet_id}", response_model=schemas.TagCreate)
+def update_tag(tweet_id: str, tag_update: schemas.TagBase, admin_id: str = None, db: Session = Depends(get_db)):
+    db_tag = db.query(models.tag).filter(models.tag.tweet_id == str(tweet_id)).first()
+    if not db_tag:
+        raise HTTPException(status_code=404, detail="tag not found")
 
-    update_data = tag_update.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(db_tag, key, value)
+    # If admin_id is provided, set expert_tag (admin override)
+    if admin_id:
+        # Verify admin exists and is_admin=True
+        admin = db.query(models.Tagger).filter(models.Tagger.tagger_id == admin_id).first()
+        if not admin or not admin.is_admin:
+            raise HTTPException(status_code=403, detail="User is not an admin")
+        
+        db_tag.expert_tag = tag_update.label_first_tagger  # Use the tag value as expert_tag
+    else:
+        # Regular tagger update
+        if (db_tag.first_tagger_id and db_tag.second_tagger_id) and (db_tag.first_tagger_id != tag_update.first_tagger_id or db_tag.second_tagger_id != tag_update.second_tagger_id):
+            raise HTTPException(status_code=404, detail="taggers already exist to this tweet and one or two are not the same as the request taggers")
+
+        update_data = tag_update.model_dump(exclude_unset=True)
+        for key, value in update_data.items():
+            setattr(db_tag, key, value)
     
     db.commit()
     db.refresh(db_tag)

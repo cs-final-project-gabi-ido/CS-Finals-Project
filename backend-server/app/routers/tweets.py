@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from .. import models, schemas, database
 
 
@@ -28,4 +29,19 @@ def create_tweet(tweet: schemas.TweetCreate, db: Session = Depends(database.get_
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Error creating tweet: {str(e)}")
+
+
+@router.get("/for_tagging", response_model=list[schemas.TweetRead])
+def get_tweets_for_tagging(limit: int = 50, db: Session = Depends(database.get_db)):
+    # Return tweets that do not have an expert tag decided AND
+    # are either untagged or only partially tagged (at least one tagger slot is empty)
+    tweets = (
+        db.query(models.Tweet)
+        .outerjoin(models.tag, models.Tweet.tweet_id == models.tag.tweet_id)
+        .filter(models.tag.expert_tag == None)
+        .filter(or_(models.tag.first_tagger_id == None, models.tag.second_tagger_id == None))
+        .limit(limit)
+        .all()
+    )
+    return tweets
 

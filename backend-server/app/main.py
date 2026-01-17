@@ -7,16 +7,29 @@ from .routers import taggers, tweets, x_users, tags, keywords, keywords_in_tweet
 
 app = FastAPI()
 
-origins_env = os.getenv("CORS_ALLOW_ORIGINS", "*")
+# CORS Configuration
+# Get allowed origins from environment variable
+# Default includes both production frontend URLs
+origins_env = os.getenv("CORS_ALLOW_ORIGINS", "https://mes-practicum-tagging.up.railway.app,http://localhost:8080")
 allow_origins = [o.strip() for o in origins_env.split(",") if o.strip()]
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allow_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# If explicitly set to "*", use it without credentials for development
+if allow_origins == ["*"]:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+else:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allow_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 app.include_router(taggers.router)
 app.include_router(tweets.router)
