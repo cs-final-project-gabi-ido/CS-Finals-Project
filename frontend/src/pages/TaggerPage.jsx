@@ -17,12 +17,43 @@ export default function TaggerPage({ user, onLogout }) {
     const fetchTweets = async () => {
       try {
         setLoading(true)
-        // Use filtered backend endpoint: only untagged or partially tagged, excluding expert-tagged tweets
-        const tweetsRes = await fetch(`${API_BASE}/tweets/for_tagging?limit=50`)
-        if (!tweetsRes.ok) {
-          throw new Error('Failed to fetch tweets for tagging')
+        // Fetch all tweets and all tags to determine bucket
+        const [tweetsRes, tagsRes] = await Promise.all([
+          fetch(`${API_BASE}/tweets/`),
+          fetch(`${API_BASE}/tags/`),
+        ])
+        
+        if (!tweetsRes.ok || !tagsRes.ok) {
+          throw new Error('Failed to fetch tweets or tags')
         }
-        const bucket = await tweetsRes.json()
+        
+        const allTweets = await tweetsRes.json()
+        const allTags = await tagsRes.json()
+        
+        // Build a map of tweet_id -> tag info
+        const tagMap = {}
+        allTags.forEach((tag) => {
+          if (!tagMap[tag.tweet_id]) {
+            tagMap[tag.tweet_id] = tag
+          }
+        })
+        
+        // Filter bucket: tweets where first_tagger_id OR second_tagger_id is NULL
+        // Prioritize tweets with only one tagger (one NULL, one filled)
+        const partiallyTagged = allTweets.filter((t) => {
+          const tag = tagMap[t.tweet_id]
+          if (!tag) return false // No tag yet, skip
+          const hasBoth = tag.first_tagger_id && tag.second_tagger_id
+          const hasOne = (tag.first_tagger_id || tag.second_tagger_id) && !(tag.first_tagger_id && tag.second_tagger_id)
+          return hasOne // Only one is filled
+        })
+        
+        const untagged = allTweets.filter((t) => {
+          const tag = tagMap[t.tweet_id]
+          return !tag || (!tag.first_tagger_id && !tag.second_tagger_id)
+        })
+        
+        const bucket = [...partiallyTagged, ...untagged].slice(0, 50)
         setTweets(bucket)
         setLoading(false)
       } catch (err) {
