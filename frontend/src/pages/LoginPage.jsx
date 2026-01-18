@@ -21,11 +21,7 @@ export default function LoginPage({ onLogin }) {
       return
     }
 
-    const taggerId = Number(trimmed)
-    if (Number.isNaN(taggerId)) {
-      setError('Tagger ID must be a number')
-      return
-    }
+    const taggerId = trimmed
 
     try {
       setLoading(true)
