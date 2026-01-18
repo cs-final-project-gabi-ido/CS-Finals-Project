@@ -16,12 +16,53 @@ const KEYWORDS = [
 
 export default function AdminDesign({ conflicts = [], loading = false, adminId }) {
   const [decisions, setDecisions] = useState({})
+  const [submittedConflicts, setSubmittedConflicts] = useState({})
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  // Load from localStorage on mount
+  useEffect(() => {
+    const storedIndex = localStorage.getItem(`admin_${adminId}_index`)
+    const storedDecisions = localStorage.getItem(`admin_${adminId}_decisions`)
+    const storedSubmitted = localStorage.getItem(`admin_${adminId}_submitted`)
+    
+    if (storedIndex !== null) {
+      const idx = parseInt(storedIndex)
+      if (idx >= 0 && idx < conflicts.length) {
+        setCurrentIdx(idx)
+      }
+    }
+    
+    if (storedDecisions) {
+      try {
+        setDecisions(JSON.parse(storedDecisions))
+      } catch (err) {
+        console.error('Error parsing decisions from localStorage:', err)
+      }
+    }
+
+    if (storedSubmitted) {
+      try {
+        setSubmittedConflicts(JSON.parse(storedSubmitted))
+      } catch (err) {
+        console.error('Error parsing submitted conflicts from localStorage:', err)
+      }
+    }
+  }, [adminId, conflicts.length])
+
+  // Save to localStorage whenever index or decisions change
+  useEffect(() => {
+    localStorage.setItem(`admin_${adminId}_index`, currentIdx.toString())
+  }, [currentIdx, adminId])
+
+  useEffect(() => {
+    localStorage.setItem(`admin_${adminId}_decisions`, JSON.stringify(decisions))
+  }, [decisions, adminId])
 
   // Fetch keywords from API on mount
   useEffect(() => {
@@ -56,28 +97,92 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
     setCurrentKeywords((prev) => (prev.includes(wordId) ? prev.filter((id) => id !== wordId) : [...prev, wordId]))
   }
 
-  const saveDecision = () => {
+  const handleSubmit = async () => {
     setMessage('')
     if (!currentTag) {
       setMessage('Please choose a tag.')
       return
     }
-    // Keywords are required only for POSITIVE tags
+    // Features are required only for POSITIVE tags
     if (currentTag === 'POSITIVE' && currentKeywords.length === 0) {
-      setMessage('Please select at least one keyword for POSITIVE tags.')
+      setMessage('Please select at least one feature for POSITIVE tags.')
       return
     }
-    // For non-POSITIVE tags, clear keywords
-    const kwordsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
-    setDecisions({
-      ...decisions,
-      [current.tweetId]: { tag: currentTag, keywords: kwordsToSave },
-    })
-    setMessage('Decision saved.')
     
-    // Auto-advance to next conflict if not at the end
-    if (currentIdx < conflicts.length - 1) {
-      setCurrentIdx((prev) => prev + 1)
+    try {
+      setIsSubmitting(true)
+      const tweetId = current.tweetId
+      const kwordsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
+      const isUpdate = submittedConflicts[tweetId]
+      
+      // PUT tag entry with admin_id (sets expert_tag)
+      const tagPayload = {
+        tweet_id: tweetId,
+        label_first_tagger: currentTag,  // Backend will set this as expert_tag when admin_id is provided
+      }
+      
+      const tagRes = await fetch(`${API_BASE}/tags/${tweetId}?admin_id=${adminId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(tagPayload),
+      })
+      
+      if (!tagRes.ok) {
+        throw new Error(`Failed to update tag for tweet ${tweetId}`)
+      }
+      
+      // Delete all old keyword associations for this tweet
+      await fetch(`${API_BASE}/words_in_tweets/${tweetId}`, {
+        method: 'DELETE',
+      })
+      
+      // POST each new keyword (word_id) to words_in_tweets if any selected
+      if (kwordsToSave.length > 0) {
+        for (const wordId of kwordsToSave) {
+          const wordPayload = {
+            tweet_id: tweetId,
+            word_id: wordId,
+          }
+          
+          const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(wordPayload),
+          })
+          
+          if (!wordRes.ok) {
+            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tweetId}`)
+          }
+        }
+      }
+      
+      // Mark as submitted and save to decisions
+      const newDecisions = {
+        ...decisions,
+        [tweetId]: { tag: currentTag, keywords: kwordsToSave },
+      }
+      const newSubmitted = {
+        ...submittedConflicts,
+        [tweetId]: true,
+      }
+      
+      setDecisions(newDecisions)
+      setSubmittedConflicts(newSubmitted)
+      localStorage.setItem(`admin_${adminId}_submitted`, JSON.stringify(newSubmitted))
+      
+      setMessage(isUpdate ? 'Decision updated successfully!' : 'Decision submitted successfully!')
+      
+      // Auto-advance to next conflict if not at the end
+      setTimeout(() => {
+        if (currentIdx < conflicts.length - 1) {
+          setCurrentIdx((prev) => prev + 1)
+        }
+      }, 500)
+    } catch (err) {
+      console.error('Submission error:', err)
+      setMessage(`Error: ${err.message}`)
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -308,23 +413,21 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                     )}
                     </div>
                 </div>
-                {message && <Alert className="mt-2 mb-0 py-1" variant="warning">{message}</Alert>}
+                {message && <Alert className="mt-2 mb-0 py-1" variant="success">{message}</Alert>}
                 <div className="d-grid gap-2 mt-3">
-                  <Button variant="primary" size="sm" className="w-100" onClick={saveDecision}>
-                    Confirm Decision
+                  <Button 
+                    variant={submittedConflicts[current?.tweetId] ? 'info' : 'primary'} 
+                    size="sm" 
+                    className="w-100" 
+                    onClick={handleSubmit}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? 'Submitting...' : submittedConflicts[current?.tweetId] ? 'Update Decision' : 'Submit Decision'}
                   </Button>
                   <div className="d-flex justify-content-between">
                     <Button variant="outline-secondary" size="sm" onClick={() => setCurrentIdx((i) => Math.max(0, i-1))}>Previous</Button>
                     <Button variant="outline-secondary" size="sm" onClick={() => setCurrentIdx((i) => Math.min(conflicts.length-1, i+1))}>Next</Button>
                   </div>
-                  <Button
-                    variant="success"
-                    size="sm"
-                    onClick={submitAll}
-                    disabled={Object.keys(decisions).length !== conflicts.length}
-                  >
-                    Submit All Decisions
-                  </Button>
                 </div>
               </Card.Body>
             </Card>
