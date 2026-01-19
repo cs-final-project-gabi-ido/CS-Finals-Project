@@ -1,14 +1,11 @@
-import Highcharts, { color, x } from 'highcharts'
-import HighchartsReact from 'highcharts-react-official'
 import { useQuery } from "@tanstack/react-query";
+import { Button } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
+import { fetchAllTaggers, fetchAllTags, fetchTagsLogs } from '../../services/taggerService.js';
 import CompletionRate from './graphs/completionRate.jsx';
-import { Container, Button, Alert } from 'react-bootstrap'
-import { useNavigate } from 'react-router-dom'
-
-import { fetchAllTaggers, fetchAllTags, fetchTagsLogs } from '../../services/taggerService.js'
 import TaggerPerformance from './graphs/TaggerPerformance.jsx';
+import TaggersMistakes from './graphs/TaggersMistakes.jsx';
 import TaggersTags from './graphs/TaggersTags.jsx';
-import TaggersMistakes from './graphs/TaggersMistakes.jsx'
 
 
 const Analytics = () => {
