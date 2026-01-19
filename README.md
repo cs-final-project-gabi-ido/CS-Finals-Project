@@ -4,5 +4,5 @@ This is a repository which will contain all the relevant code and documentation 
 Link to Repo -
 https://github.com/Gavriel-Cohen/CS-Finals-Project.git
 
-@GavrielCohen
-@IdoAmar
+@Gavriel-Cohen
+@idoamar2609

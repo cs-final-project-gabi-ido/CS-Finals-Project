@@ -21,11 +21,7 @@ export default function LoginPage({ onLogin }) {
       return
     }
 
-    const taggerId = Number(trimmed)
-    if (Number.isNaN(taggerId)) {
-      setError('Tagger ID must be a number')
-      return
-    }
+    const taggerId = trimmed
 
     try {
       setLoading(true)
@@ -54,7 +50,7 @@ export default function LoginPage({ onLogin }) {
               Sign In
             </h1>
             <p className="text-center text-muted mb-4">
-              Enter your username to access the platform.
+              Enter your ID to access the platform.
             </p>
 
             {error && <Alert variant="danger">{error}</Alert>}
@@ -84,11 +80,7 @@ export default function LoginPage({ onLogin }) {
               </Button>
             </Form>
 
-            <div className="mt-4 pt-3 border-top text-center">
-              <p className="text-muted small mb-0">
-                Enter your numeric Tagger ID to continue
-              </p>
-            </div>
+            
           </Card.Body>
         </Card>
       </Container>
