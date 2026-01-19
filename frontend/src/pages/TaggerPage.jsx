@@ -22,39 +22,28 @@ export default function TaggerPage({ user, onLogout }) {
           fetch(`${API_BASE}/tweets/`),
           fetch(`${API_BASE}/tags/`),
         ])
-        
         if (!tweetsRes.ok || !tagsRes.ok) {
           throw new Error('Failed to fetch tweets or tags')
         }
-        
+
         const allTweets = await tweetsRes.json()
         const allTags = await tagsRes.json()
+
+        const availableUserTags = allTags.filter((tag) => {
+          return (
+            ((tag.first_tagger_id === user?.id && !tag.label_first_tagger) || (tag.second_tagger_id === user?.id && !tag.label_second_tagger)) &&
+            !tag.expert_tag
+          );
+        });
+        const availableTweetIds = new Set(
+          availableUserTags.map((tag) => tag.tweet_id)
+        );
+
+        const userTweets = allTweets.filter((tweet) =>
+          availableTweetIds.has(tweet.tweet_id)
+        );
         
-        // Build a map of tweet_id -> tag info
-        const tagMap = {}
-        allTags.forEach((tag) => {
-          if (!tagMap[tag.tweet_id]) {
-            tagMap[tag.tweet_id] = tag
-          }
-        })
-        
-        // Filter bucket: tweets where first_tagger_id OR second_tagger_id is NULL
-        // Prioritize tweets with only one tagger (one NULL, one filled)
-        const partiallyTagged = allTweets.filter((t) => {
-          const tag = tagMap[t.tweet_id]
-          if (!tag) return false // No tag yet, skip
-          const hasBoth = tag.first_tagger_id && tag.second_tagger_id
-          const hasOne = (tag.first_tagger_id || tag.second_tagger_id) && !(tag.first_tagger_id && tag.second_tagger_id)
-          return hasOne // Only one is filled
-        })
-        
-        const untagged = allTweets.filter((t) => {
-          const tag = tagMap[t.tweet_id]
-          return !tag || (!tag.first_tagger_id && !tag.second_tagger_id)
-        })
-        
-        const bucket = [...partiallyTagged, ...untagged].slice(0, 50)
-        setTweets(bucket)
+        setTweets(userTweets)
         setLoading(false)
       } catch (err) {
         console.error('Error fetching tweets:', err)
@@ -62,7 +51,7 @@ export default function TaggerPage({ user, onLogout }) {
         setLoading(false)
       }
     }
-    
+
     fetchTweets()
   }, [user?.id])
 
