@@ -124,12 +124,19 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       const currentTaggerIsSecond = tagData?.second_tagger_id === taggerId
       const isFirstTagger = currentTaggerIsFirst || (!tagData || (!tagData.first_tagger_id && !currentTaggerIsSecond))
       const isUpdate = submittedTweets[tweetId]
+      const otherTaggerId = isFirstTagger ? tagData?.second_tagger_id : tagData?.first_tagger_id
+      const otherTaggerLabel = isFirstTagger ? tagData?.label_second_tagger : tagData?.label_first_tagger
+      const expertTag = tagData?.expert_tag
+
       
       // POST/PUT tag entry ONCE for this tweet
       const tagPayload = {
         tweet_id: tweetId,
         [isFirstTagger ? 'first_tagger_id' : 'second_tagger_id']: taggerId,
         [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: currentTag,
+        [isFirstTagger ? 'second_tagger_id' : 'first_tagger_id']: otherTaggerId || null,
+        [isFirstTagger ? 'label_second_tagger' : 'label_first_tagger']: otherTaggerLabel || null,
+        expert_tag: expertTag || null,
       }
       
       const method = tagData ? 'PUT' : 'POST'
