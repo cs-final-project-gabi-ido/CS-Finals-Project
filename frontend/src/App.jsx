@@ -4,7 +4,7 @@ import 'bootstrap/dist/css/bootstrap.min.css'
 import LoginPage from './pages/LoginPage'
 import TaggerPage from './pages/TaggerPage'
 import AdminPage from './pages/AdminPage'
-import Analytics from './components/analytics/analytics'
+import Analytics from './components/analytics/Analytics.jsx'
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 export default function App() {
