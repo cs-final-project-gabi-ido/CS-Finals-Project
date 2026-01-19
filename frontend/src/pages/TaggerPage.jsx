@@ -31,7 +31,7 @@ export default function TaggerPage({ user, onLogout }) {
 
         const availableUserTags = allTags.filter((tag) => {
           return (
-            ((tag.first_tagger_id === user?.id && !tag.label_first_tagger) || (tag.second_tagger_id === user?.id && !tag.label_second_tagger)) &&
+            ((tag.first_tagger_id === user?.id) || (tag.second_tagger_id === user?.id)) &&
             !tag.expert_tag
           );
         });
@@ -42,7 +42,7 @@ export default function TaggerPage({ user, onLogout }) {
         const userTweets = allTweets.filter((tweet) =>
           availableTweetIds.has(tweet.tweet_id)
         );
-        
+
         setTweets(userTweets)
         setLoading(false)
       } catch (err) {
