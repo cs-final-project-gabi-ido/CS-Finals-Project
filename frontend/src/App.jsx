@@ -4,8 +4,12 @@ import 'bootstrap/dist/css/bootstrap.min.css'
 import LoginPage from './pages/LoginPage'
 import TaggerPage from './pages/TaggerPage'
 import AdminPage from './pages/AdminPage'
+import Analytics from './components/analytics/analytics'
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 export default function App() {
+  const queryClient = new QueryClient();
+
   const [user, setUser] = useState(() => {
     // Initialize user from localStorage if available
     const savedUser = localStorage.getItem('user')
@@ -29,18 +33,32 @@ export default function App() {
   }
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LoginPage onLogin={handleLogin} />} />
-        <Route
-          path="/tagger"
-          element={user && !user.isAdmin ? <TaggerPage user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
-        />
-        <Route
-          path="/admin"
-          element={user?.isAdmin ? <AdminPage user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
-        />
-      </Routes>
-    </BrowserRouter>
+    <QueryClientProvider client={queryClient}>
+
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LoginPage onLogin={handleLogin} />} />
+          <Route
+            path="/tagger"
+            element={user && !user.isAdmin ? <TaggerPage user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
+          />
+          <Route
+            path="/admin"
+            element={user?.isAdmin ? <AdminPage user={user} onLogout={handleLogout} /> : <Navigate to="/" />}
+          />
+          <Route
+            path="/admin/analytics"
+            element={
+              user?.isAdmin ? (
+                <Analytics />
+              ) : (
+                <Navigate to="/" />
+              )
+            }
+          />
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
+
   )
 }
