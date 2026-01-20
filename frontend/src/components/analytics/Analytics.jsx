@@ -6,6 +6,7 @@ import CompletionRate from './graphs/CompletionRate.jsx';
 import TaggerPerformance from './graphs/TaggerPerformance.jsx';
 import TaggersMistakes from './graphs/TaggersMistakes.jsx';
 import TaggersTags from './graphs/TaggersTags.jsx';
+import TweetsAnalytics from './graphs/TweetsAnalytics.jsx';
 
 
 const Analytics = () => {
@@ -77,7 +78,7 @@ const Analytics = () => {
 
                 </div>
             </div>
-
+            <TweetsAnalytics tags={tags || []} />
             <TaggerPerformance categories={categories} tagged={tagged} total={total} />
             <CompletionRate categories={categories} completionPercentages={completionPercentages} />
             <TaggersTags categories={categories} taggerStats={taggerStats} />

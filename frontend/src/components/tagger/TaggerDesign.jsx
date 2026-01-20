@@ -19,7 +19,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     const storedIndex = localStorage.getItem(`tagger_${taggerId}_index`)
     const storedSelections = localStorage.getItem(`tagger_${taggerId}_selections`)
     const storedSubmitted = localStorage.getItem(`tagger_${taggerId}_submitted`)
-    
+
     if (storedIndex !== null) {
       const idx = parseInt(storedIndex)
       if (idx >= 0 && idx < tweets.length) {
@@ -343,12 +343,12 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
               </Card.Header>
               <Card.Body>
                 <p className="lead">{current.tweet_content}</p>
-                <div className="mt-3">
+                <div className="mt-3" >
                   <label className="form-label fw-bold small">
                     Select features (multiple allowed):
                     {currentTag === 'POSITIVE' ? <span className="text-danger"> *</span> : null}
                   </label>
-                  <div className="d-flex flex-wrap">
+                  <div className="d-flex flex-column align-items-end" dir="rtl">
                     {loadingKeywords ? (
                       <small className="text-muted">Loading keywords...</small>
                     ) : currentTag !== 'POSITIVE' ? (
@@ -366,6 +366,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                           checked={currentKeywords.includes(kw.word_id)}
                           onChange={() => toggleKeyword(kw.word_id)}
                         />
+
                       ))
                     )}
                   </div>
@@ -411,8 +412,8 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                     {isSubmitting ? 'Submitting...' : submittedTweets[current?.tweet_id] ? 'Update' : 'Submit'}
                   </Button>
                   <div className="d-flex justify-content-between">
-                    <Button variant="outline-secondary" onClick={prevTweet} disabled={currentIndex===0}>Previous</Button>
-                    <Button variant="outline-secondary" onClick={nextTweet} disabled={currentIndex===tweets.length-1}>Next</Button>
+                    <Button variant="outline-secondary" onClick={prevTweet} disabled={currentIndex === 0}>Previous</Button>
+                    <Button variant="outline-secondary" onClick={nextTweet} disabled={currentIndex === tweets.length - 1}>Next</Button>
                   </div>
                 </div>
               </Card.Body>
