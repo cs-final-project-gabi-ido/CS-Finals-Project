@@ -26,18 +26,34 @@ def post_tweet(item):
 # --------- MAIN FUNCTION ---------
 # This function fetches items from Apify, from a spesific datasetID and posts them to the tweets API
 def main():
-    datasetIDs = [ "KpdnoOrTc5Fu3gdtr", "48ALHACulSuqWssD2", "KrIcLvtbRHWarfavI", "6NbYffTm9KCdBTzhB", "taJDyuVDhYL2Y7Aqm", "p08hDbUPARiTRGAHU", "R8ILSxPSgfxuuOyd6", "ZviQzFP8xUMEqAFCe"]
+    datasetIDs = [
+    "WgTdkIBclTITP80uz",
+    "8utEqrkooBlJHr99Q",
+    "rPL4HlIbn3EQZ3jpy",
+    "MBSwCQUdN1BoqfCwv",
+    "F419eCOYWrGLJTLBM",
+    "dpvBagKZVAeL2L1Dk",
+    "So0hCahc34edvG33E",
+    "ckjZKSCD0VkEcI07V",
+    "OzueEmVZ84qkzxNSK",
+    "LUQJNhMu8st44ZyNd",
+    "0iOPb5f0etjUA1ehU",
+    "CYLXBPY3h4aWyxYoP",
+    "Baj359avT346jshgO",
+    "BzF6t58t5Ot8FmlaL",
+    "iHkZyeggzQbOjZTAz",
+    "eRUrAgYYeTFJ72JpM",
+    "WtbogKHZFPso7vZCN",
+    "EOIWx9doTK01O1gCS",
+]
+    tweets = []
     for dataset in datasetIDs:
         items = fetch_apify_items(dataset)
+        tweets.extend(items)
         print(f"Fetched {len(items)} items from Apify")
-        for item in items:
-          try: 
-                raw = item.get("tweet_raw_jaon")
-                if  raw.get("isRetweet") is True:
-                    item["tweet_content"] = raw.get("retweet").get("text")
-                result = post_tweet(item)
-          except Exception as e:
-                print("error:",e)
+    for tweet in tweets:
+        post_tweet(tweet)
+    print (f"Total tweets to post: {len(tweets)}")
 
 
 if __name__ == "__main__":
