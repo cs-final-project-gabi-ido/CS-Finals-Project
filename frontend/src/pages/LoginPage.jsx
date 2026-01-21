@@ -58,13 +58,13 @@ export default function LoginPage({ onLogin }) {
             <Form onSubmit={handleSubmit}>
               <Form.Group className="mb-4">
                 <Form.Control
-                  type="text"
+                  type="password"
                   placeholder="Enter tagger ID"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   size="lg"
                   className="border-0 border-bottom"
-                  style={{ borderRadius: 0 }}
+                  style={{ borderRadius: 0}}
                   disabled={loading}
                 />
               </Form.Group>
