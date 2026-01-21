@@ -7,7 +7,7 @@ import TaggerPerformance from './graphs/TaggerPerformance.jsx';
 import TaggersMistakes from './graphs/TaggersMistakes.jsx';
 import TaggersTags from './graphs/TaggersTags.jsx';
 import TweetsAnalytics from './graphs/TweetsAnalytics.jsx';
-
+import './Analytics.css';
 
 const Analytics = () => {
     const navigate = useNavigate()
@@ -67,7 +67,7 @@ const Analytics = () => {
 
 
     return (
-        <>
+        <><div className="Analytics">
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h2 className="mb-0">Admin Oversight</h2>
@@ -82,7 +82,7 @@ const Analytics = () => {
             <TaggerPerformance categories={categories} tagged={tagged} total={total} />
             <CompletionRate categories={categories} completionPercentages={completionPercentages} />
             <TaggersTags categories={categories} taggerStats={taggerStats} />
-            <TaggersMistakes categories={categories} taggerStats={taggerStats} />
+            <TaggersMistakes categories={categories} taggerStats={taggerStats} /></div>
         </>
     );
 };
