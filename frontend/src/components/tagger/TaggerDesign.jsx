@@ -94,6 +94,22 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     )
   }
 
+  const copyToClipboard = async () => {
+    if (!current?.tweet_content) {
+      setMessage('No text to copy')
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(current.tweet_content)
+      setMessage('Text copied to clipboard!')
+      // Clear message after 2 seconds
+      setTimeout(() => setMessage(''), 2000)
+    } catch (err) {
+      console.error('Failed to copy:', err)
+      setMessage('Failed to copy to clipboard')
+    }
+  }
+
   const handleSubmit = async () => {
     setMessage('')
     if (!currentTag) {
@@ -342,7 +358,18 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                 <span className="ms-2 text-muted small">by @{current.tweet_author_name}</span>
               </Card.Header>
               <Card.Body>
-                <p className="lead">{current.tweet_content}</p>
+                <div className="d-flex justify-content-between align-items-start">
+                  <p className="lead mb-0">{current.tweet_content}</p>
+                  <Button
+                    variant="outline-secondary"
+                    size="sm"
+                    className="ms-3"
+                    onClick={copyToClipboard}
+                    title="Copy tweet text to clipboard"
+                  >
+                    📋
+                  </Button>
+                </div>
                 <div className="mt-3" >
                   <label className="form-label fw-bold small">
                     Select features (multiple allowed):
