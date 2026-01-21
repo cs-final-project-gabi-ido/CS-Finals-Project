@@ -16,16 +16,8 @@ export default function SummaryCard({
     showPercent = true,
     showProgress = false,
 }) {
-    const computedTotal =
-        typeof total === "number"
-            ? total
-            : items.reduce((sum, it) => sum + (Number(it.value) || 0), 0);
 
-    const calcPercent = (value) => {
-        if (!computedTotal || computedTotal === 0) return 0;
-        return Math.round(((Number(value) || 0) / computedTotal) * 100);
-    };
-
+    const computedTotal = items[0].value;
     return (
         <Card
             dir="rtl"
@@ -44,7 +36,7 @@ export default function SummaryCard({
 
             <ListGroup variant="flush">
                 {items.map((it, idx) => {
-                    const percent = calcPercent(it.value);
+                    const percent = it.percentage;
 
                     return (
                         <ListGroup.Item key={idx} className="py-3">
@@ -70,7 +62,7 @@ export default function SummaryCard({
                                             fontSize: "0.9rem",
                                         }}
                                     >
-                                        {computedTotal ? `${percent}%` : "-"}
+                                        {computedTotal ? `${percent}` : "-"}
                                     </span>
                                 )}
 
