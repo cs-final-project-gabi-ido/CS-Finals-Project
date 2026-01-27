@@ -10,6 +10,11 @@ class Tagger(Base):
     tagger_email = Column(String)
     tagger_phone_number = Column(String)
 
+class BannedTagger(Base):
+    __tablename__ = "banned_taggers"
+
+    tagger_id = Column(Text, primary_key=True)
+
 class Tweet(Base):
     __tablename__ = "tweets"
     tweet_id = Column(Text, primary_key=True)

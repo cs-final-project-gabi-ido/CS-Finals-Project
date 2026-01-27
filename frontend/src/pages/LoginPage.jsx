@@ -25,6 +25,17 @@ export default function LoginPage({ onLogin }) {
 
     try {
       setLoading(true)
+      
+      // First, check if the tagger is banned
+      const banCheckRes = await fetch(`${API_BASE}/banned-taggers/${taggerId}`)
+      if (banCheckRes.ok) {
+        // Tagger is banned
+        setError('You have not yet received tagging instructions! Contact your lecturer to coordinate training')
+        setLoading(false)
+        return
+      }
+      
+      // If not banned (404), proceed with login
       const res = await fetch(`${API_BASE}/taggers/${taggerId}`)
       if (!res.ok) {
         setError('User not found or API unavailable')

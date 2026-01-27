@@ -23,6 +23,14 @@ class TaggerRead(TaggerBase):
 
     class Config:
         from_attributes = True
+
+# --- BANNED TAGGER SCHEMAS ---
+class BannedTaggerBase(BaseModel):
+    tagger_id: str
+
+class BannedTaggerRead(BannedTaggerBase):
+    class Config:
+        from_attributes = True
         
 # --- TWEET SCHEMAS ---
 class TweetBase(BaseModel):
