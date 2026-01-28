@@ -32,3 +32,23 @@ export const fetchTagsLogs = async () => {
         throw error;
     }
 }
+
+export const createTagLog = async (tagData) => {
+    try {
+        const { data } = await axios.post(`${API_BASE}/logs/tagsLogs`, tagData);
+        return data;
+    } catch (error) {
+        console.error("Error creating tag log:", error);
+        throw error;
+    }
+}
+
+export const createExpertReviewLogs = async (reviewData) => {
+    try {
+        const { data } = await axios.post(`${API_BASE}/logs/expertReviews`, reviewData);
+        return data;
+    } catch (error) {
+        console.error("Error creating expert review log:", error);
+        throw error;
+    }
+}

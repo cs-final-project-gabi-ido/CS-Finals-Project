@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Button, Form, Row, Col } from 'react-bootstrap'
+import { createTagLog } from '../../services/taggerService.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
@@ -154,6 +155,13 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         [isFirstTagger ? 'label_second_tagger' : 'label_first_tagger']: otherTaggerLabel || null,
         expert_tag: expertTag || null,
       }
+      const tagLogData = {
+        tagger_id: taggerId,
+        tweet_id: tweetId,
+        label: currentTag,
+        keywords: kwordsToSave,
+      }
+      await createTagLog(tagLogData)
 
       const method = tagData ? 'PUT' : 'POST'
       const tagUrl = tagData ? `${API_BASE}/tags/${tweetId}` : `${API_BASE}/tags/`
