@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
+import { createExpertReviewLogs } from '../../services/taggerService.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
@@ -120,6 +121,14 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
         tweet_id: tweetId,
         label_first_tagger: currentTag,  // Backend will set this as expert_tag when admin_id is provided
       }
+      const reviewDate = {
+        admin_id: adminId,
+        tweet_id: tweetId,
+        label: currentTag,
+        action: 'ADMIN_REVIEW',
+        keywords: kwordsToSave,
+      }
+      await createExpertReviewLogs(reviewDate);
       
       const tagRes = await fetch(`${API_BASE}/tags/${tweetId}?admin_id=${adminId}`, {
         method: 'PUT',
