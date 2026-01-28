@@ -126,7 +126,13 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     try {
       setIsSubmitting(true)
       const tweetId = current.tweet_id
-      const kwordsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
+      
+      // Convert keyword IDs to keyword text for logging
+      const keywordIdsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
+      const keywordTextsToSave = keywordIdsToSave.map(id => {
+        const keyword = keywords.find(kw => kw.word_id === id)
+        return keyword?.word_text || ''
+      }).filter(text => text)
 
       // Fetch current tag state to determine which tagger slot to fill
       const tagRes = await fetch(`${API_BASE}/tags/${tweetId}`)
@@ -159,7 +165,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         tagger_id: taggerId,
         tweet_id: tweetId,
         label: currentTag,
-        keywords: kwordsToSave,
+        keywords: keywordTextsToSave,
       }
       await createTagLog(tagLogData)
 
@@ -184,7 +190,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       }
 
       // POST each keyword (word_id) to words_in_tweets
-      for (const wordId of kwordsToSave) {
+      for (const wordId of keywordIdsToSave) {
         const wordPayload = {
           tweet_id: tweetId,
           word_id: wordId,
@@ -204,7 +210,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       // Mark as submitted and save to selections
       const newSelections = {
         ...selections,
-        [tweetId]: { tag: currentTag, keywords: kwordsToSave },
+        [tweetId]: { tag: currentTag, keywords: keywordIdsToSave },
       }
       const newSubmitted = {
         ...submittedTweets,
