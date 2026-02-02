@@ -32,6 +32,15 @@ const Analytics = () => {
         queryFn: fetchTagsLogs,
     });
 
+    const normalizeKeywords = (arr = []) => Array.from(
+        new Set((arr || []).filter(Boolean).map((k) => k.trim()).filter(Boolean))
+    ).sort();
+    const keywordsMatch = (a = [], b = []) => {
+        const normA = normalizeKeywords(a);
+        const normB = normalizeKeywords(b);
+        return JSON.stringify(normA) === JSON.stringify(normB);
+    };
+
 
     const regularTaggers = taggers ? taggers.filter(tagger => !tagger.is_admin) : [];
     const taggerStats = regularTaggers.map(tagger => {
@@ -41,7 +50,28 @@ const Analytics = () => {
         const negativeTags = tags ? tags.filter(tag => ((tag.label_first_tagger && tag.first_tagger_id === tagger.tagger_id && tag.label_first_tagger === "NEGATIVE") || (tag.label_second_tagger && tag.second_tagger_id === tagger.tagger_id && tag.label_second_tagger === "NEGATIVE"))) : [];
         const unsureTags = tags ? tags.filter(tag => ((tag.label_first_tagger && tag.first_tagger_id === tagger.tagger_id && tag.label_first_tagger === "UNSURE") || (tag.label_second_tagger && tag.second_tagger_id === tagger.tagger_id && tag.label_second_tagger === "UNSURE"))) : [];
 
-        const mistakes = tags ? tags.filter(tag => ((tag.expert_tag && tag.label_first_tagger && tag.first_tagger_id === tagger.tagger_id && tag.label_first_tagger !== tag.expert_tag) || (tag.expert_tag && tag.label_second_tagger && tag.second_tagger_id === tagger.tagger_id && tag.label_second_tagger !== tag.expert_tag))) : [];
+        const mistakes = tags ? tags.filter(tag => {
+            if (!tag.expert_tag) return false;
+
+            const isFirst = tag.first_tagger_id === tagger.tagger_id;
+            const isSecond = tag.second_tagger_id === tagger.tagger_id;
+
+            if (isFirst && tag.label_first_tagger) {
+                if (tag.label_first_tagger !== tag.expert_tag) return true;
+                if (tag.label_first_tagger === 'POSITIVE') {
+                    return !keywordsMatch(tag.keywords_tagger_1, tag.keywords_expert);
+                }
+            }
+
+            if (isSecond && tag.label_second_tagger) {
+                if (tag.label_second_tagger !== tag.expert_tag) return true;
+                if (tag.label_second_tagger === 'POSITIVE') {
+                    return !keywordsMatch(tag.keywords_tagger_2, tag.keywords_expert);
+                }
+            }
+
+            return false;
+        }) : [];
         const tagCount = tweetsOfTagger.length;
         const taggedCount = tweetsTagged.length;
         const mistakeCount = mistakes.length;

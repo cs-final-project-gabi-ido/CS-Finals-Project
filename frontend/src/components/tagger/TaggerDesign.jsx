@@ -159,6 +159,8 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: currentTag,
         [isFirstTagger ? 'second_tagger_id' : 'first_tagger_id']: otherTaggerId || null,
         [isFirstTagger ? 'label_second_tagger' : 'label_first_tagger']: otherTaggerLabel || null,
+        [isFirstTagger ? 'keywords_tagger_1' : 'keywords_tagger_2']:
+          currentTag === 'POSITIVE' ? keywordTextsToSave : [],
         expert_tag: expertTag || null,
       }
       const tagLogData = {
@@ -180,31 +182,6 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
 
       if (!tagResult.ok) {
         throw new Error(`Failed to submit tag for tweet ${tweetId}`)
-      }
-
-      // Delete old keywords if updating
-      if (isUpdate) {
-        await fetch(`${API_BASE}/words_in_tweets/${tweetId}`, {
-          method: 'DELETE',
-        })
-      }
-
-      // POST each keyword (word_id) to words_in_tweets
-      for (const wordId of keywordIdsToSave) {
-        const wordPayload = {
-          tweet_id: tweetId,
-          word_id: wordId,
-        }
-
-        const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(wordPayload),
-        })
-
-        if (!wordRes.ok) {
-          console.warn(`Warning: Failed to link word ${wordId} to tweet ${tweetId}`)
-        }
       }
 
       // Mark as submitted and save to selections
@@ -267,9 +244,14 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     try {
       setMessage('Submitting...')
 
-      // For each tweet, POST tag entry once, then POST keywords to words_in_tweets
+      // For each tweet, POST tag entry once with keyword arrays
       for (const [tweetId, decision] of Object.entries(selections)) {
-        const { tag, keywords } = decision
+        const { tag, keywords: selectedKeywordIds } = decision
+        const keywordIdsToSave = tag === 'POSITIVE' ? selectedKeywordIds : []
+        const keywordTextsToSave = keywordIdsToSave.map((id) => {
+          const keyword = keywords.find((kw) => kw.word_id === id)
+          return keyword?.word_text || ''
+        }).filter((text) => text)
 
         // Fetch current tag state to determine which tagger slot to fill
         const tagRes = await fetch(`${API_BASE}/tags/${tweetId}`)
@@ -279,13 +261,17 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         }
 
         // Determine if this is first or second tagger
-        const isFirstTagger = !tagData || !tagData.first_tagger_id
+        const currentTaggerIsFirst = tagData?.first_tagger_id === taggerId
+        const currentTaggerIsSecond = tagData?.second_tagger_id === taggerId
+        const isFirstTagger = currentTaggerIsFirst || (!tagData || (!tagData.first_tagger_id && !currentTaggerIsSecond))
 
         // POST/PUT tag entry ONCE for this tweet
         const tagPayload = {
           tweet_id: tweetId,
           [isFirstTagger ? 'first_tagger_id' : 'second_tagger_id']: taggerId,
           [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: tag,
+          [isFirstTagger ? 'keywords_tagger_1' : 'keywords_tagger_2']:
+            tag === 'POSITIVE' ? keywordTextsToSave : [],
         }
 
         const method = tagData ? 'PUT' : 'POST'
@@ -301,24 +287,6 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
           throw new Error(`Failed to submit tag for tweet ${tweetId}`)
         }
 
-        // Now POST each keyword (word_id) to words_in_tweets
-        for (const wordId of keywords) {
-          const wordPayload = {
-            tweet_id: tweetId,
-            word_id: wordId,
-          }
-
-          const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(wordPayload),
-          })
-
-          if (!wordRes.ok) {
-            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tweetId}, continuing...`)
-            // Don't throw, allow other keywords to be submitted
-          }
-        }
       }
 
       setMessage('')
@@ -363,7 +331,14 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         </div>
       </div>
 
-      {currentIndex < tweets.length ? (
+      {progress === 100 ? (
+        <Card className="shadow-sm">
+          <Card.Body className="text-center py-5">
+            <h4>✓ Batch Complete!</h4>
+            <p className="text-muted mb-3">You have successfully tagged all {tweets.length} tweets in your batch.</p>
+          </Card.Body>
+        </Card>
+      ) : currentIndex < tweets.length ? (
         <Row>
           <Col lg={8}>
             <Card className="mb-4 shadow-sm">

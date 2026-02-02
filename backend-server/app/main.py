@@ -2,7 +2,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
-from .routers import taggers, tweets, x_users, tags, keywords, keywords_in_tweets, log, banned_taggers
+from .routers import taggers, tweets, x_users, tags, keywords, log, banned_taggers
 
 
 app = FastAPI()
@@ -36,7 +36,6 @@ app.include_router(tweets.router)
 app.include_router(x_users.router)
 app.include_router(tags.router)
 app.include_router(keywords.router)
-app.include_router(keywords_in_tweets.router)
 app.include_router(log.router)
 app.include_router(banned_taggers.router)
 
