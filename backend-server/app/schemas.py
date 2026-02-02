@@ -88,6 +88,9 @@ class TagBase(BaseModel):
     label_first_tagger: Optional[str] = None
     label_second_tagger: Optional[str] = None
     expert_tag: Optional[str] = None
+    keywords_tagger_1: Optional[list[str]] = None
+    keywords_tagger_2: Optional[list[str]] = None
+    keywords_expert: Optional[list[str]] = None
 
 class TagCreate(TagBase):
     pass
@@ -95,18 +98,6 @@ class TagCreate(TagBase):
     class Config:
         from_attributes = True
 
-
-# --- WORDS IN TWEETS SCHEMAS ---
-class WordInTweetBase(BaseModel):
-    word_id: int
-    tweet_id: str
-
-class WordInTweetCreate(WordInTweetBase):
-    pass
-
-class WordInTweetRead(WordInTweetBase):
-    # No single 'id' field because it uses a composite key
-    model_config = ConfigDict(from_attributes=True)
 
 # --- TAGS LOG SCHEMAS ---
 class TagsLogBase(BaseModel):

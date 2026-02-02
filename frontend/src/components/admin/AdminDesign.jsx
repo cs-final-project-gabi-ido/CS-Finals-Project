@@ -4,17 +4,6 @@ import { createExpertReviewLogs } from '../../services/taggerService.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-// MOCK KEYWORDS: replace with DB fetch later
-const KEYWORDS = [
-  'keyword tbd 1',
-  'keyword tbd 2',
-  'keyword tbd 3',
-  'keyword tbd 4',
-  'keyword tbd 5',
-  'keyword tbd 6',
-  'keyword tbd 7',
-]
-
 export default function AdminDesign({ conflicts = [], loading = false, adminId }) {
   const [decisions, setDecisions] = useState({})
   const [submittedConflicts, setSubmittedConflicts] = useState({})
@@ -113,20 +102,25 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
     try {
       setIsSubmitting(true)
       const tweetId = current.tweetId
-      const kwordsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
+      const keywordIdsToSave = currentTag === 'POSITIVE' ? currentKeywords : []
+      const keywordTextsToSave = keywordIdsToSave.map((id) => {
+        const keyword = keywords.find((kw) => kw.word_id === id)
+        return keyword?.word_text || ''
+      }).filter((text) => text)
       const isUpdate = submittedConflicts[tweetId]
       
       // PUT tag entry with admin_id (sets expert_tag)
       const tagPayload = {
         tweet_id: tweetId,
-        label_first_tagger: currentTag,  // Backend will set this as expert_tag when admin_id is provided
+        expert_tag: currentTag,
+        keywords_expert: currentTag === 'POSITIVE' ? keywordTextsToSave : [],
       }
       const reviewDate = {
         admin_id: adminId,
         tweet_id: tweetId,
         label: currentTag,
         action: 'ADMIN_REVIEW',
-        keywords: kwordsToSave,
+        keywords: keywordTextsToSave,
       }
       await createExpertReviewLogs(reviewDate);
       
@@ -140,35 +134,10 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
         throw new Error(`Failed to update tag for tweet ${tweetId}`)
       }
       
-      // Delete all old keyword associations for this tweet
-      await fetch(`${API_BASE}/words_in_tweets/${tweetId}`, {
-        method: 'DELETE',
-      })
-      
-      // POST each new keyword (word_id) to words_in_tweets if any selected
-      if (kwordsToSave.length > 0) {
-        for (const wordId of kwordsToSave) {
-          const wordPayload = {
-            tweet_id: tweetId,
-            word_id: wordId,
-          }
-          
-          const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(wordPayload),
-          })
-          
-          if (!wordRes.ok) {
-            console.warn(`Warning: Failed to link word ${wordId} to tweet ${tweetId}`)
-          }
-        }
-      }
-      
       // Mark as submitted and save to decisions
       const newDecisions = {
         ...decisions,
-        [tweetId]: { tag: currentTag, keywords: kwordsToSave },
+        [tweetId]: { tag: currentTag, keywords: keywordIdsToSave },
       }
       const newSubmitted = {
         ...submittedConflicts,
@@ -213,14 +182,20 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
     try {
       setMessage('Submitting admin decisions...')
       
-      // For each conflict, PUT tag entry with admin_id, delete old keywords, POST new keywords
+      // For each conflict, PUT tag entry with admin_id and expert keywords
       for (const [tweetId, decision] of Object.entries(decisions)) {
-        const { tag, keywords } = decision
+        const { tag, keywords: selectedKeywordIds } = decision
+        const keywordIdsToSave = tag === 'POSITIVE' ? selectedKeywordIds : []
+        const keywordTextsToSave = keywordIdsToSave.map((id) => {
+          const keyword = keywords.find((kw) => kw.word_id === id)
+          return keyword?.word_text || ''
+        }).filter((text) => text)
         
         // PUT tag entry with admin_id (sets expert_tag)
         const tagPayload = {
           tweet_id: tweetId,
-          label_first_tagger: tag,  // Backend will set this as expert_tag when admin_id is provided
+          expert_tag: tag,
+          keywords_expert: tag === 'POSITIVE' ? keywordTextsToSave : [],
         }
         
         const tagRes = await fetch(`${API_BASE}/tags/${tweetId}?admin_id=${adminId}`, {
@@ -233,34 +208,6 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
           console.warn(`Warning: Failed to update tag for tweet ${tweetId}, continuing...`)
         }
         
-        // Delete all old keyword associations for this tweet
-        const deleteRes = await fetch(`${API_BASE}/words_in_tweets/${tweetId}`, {
-          method: 'DELETE',
-        })
-        
-        if (!deleteRes.ok) {
-          console.warn(`Warning: Failed to delete old keywords for tweet ${tweetId}, continuing...`)
-        }
-        
-        // POST each new keyword (word_id) to words_in_tweets if any selected
-        if (keywords && keywords.length > 0) {
-          for (const wordId of keywords) {
-            const wordPayload = {
-              tweet_id: tweetId,
-              word_id: wordId,
-            }
-            
-            const wordRes = await fetch(`${API_BASE}/words_in_tweets/`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(wordPayload),
-            })
-            
-            if (!wordRes.ok) {
-              console.warn(`Warning: Failed to link word ${wordId} to tweet ${tweetId}, continuing...`)
-            }
-          }
-        }
       }
       
       setMessage('')
@@ -346,9 +293,9 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                         </div>
                         <div>
                           <small className="text-muted">Feature:</small>
-                          <Badge bg="secondary" className="ms-2">
-                            {current.tagger1.keyword}
-                          </Badge>
+                          <span className="ms-2 small">
+                            {current.tagger1.keywords?.length ? current.tagger1.keywords.join(', ') : '—'}
+                          </span>
                         </div>
                       </Card.Body>
                     </Card>
@@ -367,9 +314,9 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                         </div>
                         <div>
                           <small className="text-muted">Feature:</small>
-                          <Badge bg="secondary" className="ms-2">
-                            {current.tagger2.keyword}
-                          </Badge>
+                          <span className="ms-2 small">
+                            {current.tagger2.keywords?.length ? current.tagger2.keywords.join(', ') : '—'}
+                          </span>
                         </div>
                       </Card.Body>
                     </Card>

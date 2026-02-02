@@ -45,17 +45,31 @@ export default function AdminPage({ user, onLogout }) {
         (taggers || []).map((t) => [t.tagger_id, t])
       )
 
+      const normalizeKeywords = (arr = []) => Array.from(
+        new Set((arr || []).filter(Boolean).map((k) => k.trim()).filter(Boolean))
+      ).sort()
+      const keywordsMatch = (a = [], b = []) => {
+        const normA = normalizeKeywords(a)
+        const normB = normalizeKeywords(b)
+        return JSON.stringify(normA) === JSON.stringify(normB)
+      }
+
       const detectedConflicts = (tags || [])
         .filter((tag) => {
           // Include if no expert_tag AND:
           // 1. Tags conflict (both taggers tagged, but different), OR
-          // 2. At least one tagger was UNSURE
+          // 2. At least one tagger was UNSURE, OR
+          // 3. Both POSITIVE but keywords arrays conflict
           if (tag.expert_tag) return false
 
           const hasConflict = tag.label_first_tagger && tag.label_second_tagger && tag.label_first_tagger !== tag.label_second_tagger
           const hasUnsure = tag.label_first_tagger === 'UNSURE' || tag.label_second_tagger === 'UNSURE'
+          const hasKeywordConflict =
+            tag.label_first_tagger === 'POSITIVE' &&
+            tag.label_second_tagger === 'POSITIVE' &&
+            !keywordsMatch(tag.keywords_tagger_1, tag.keywords_tagger_2)
 
-          return hasConflict || hasUnsure
+          return hasConflict || hasUnsure || hasKeywordConflict
         })
         .slice(0, BATCH_LIMIT)
         .map((tag) => {
@@ -70,13 +84,13 @@ export default function AdminPage({ user, onLogout }) {
               id: tag.first_tagger_id,
               name: tagger1?.tagger_name || `Tagger ${tag.first_tagger_id ?? '?'}`,
               tag: tag.label_first_tagger,
-              keyword: 'keyword TBD',
+              keywords: tag.keywords_tagger_1 || [],
             },
             tagger2: {
               id: tag.second_tagger_id,
               name: tagger2?.tagger_name || `Tagger ${tag.second_tagger_id ?? '?'}`,
               tag: tag.label_second_tagger,
-              keyword: 'keyword TBD',
+              keywords: tag.keywords_tagger_2 || [],
             },
           }
         })
