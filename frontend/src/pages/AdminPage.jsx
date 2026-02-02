@@ -76,7 +76,7 @@ export default function AdminPage({ user, onLogout }) {
           const tweet = tweetMap.get(tag.tweet_id) || {}
           const tagger1 = taggerMap.get(tag.first_tagger_id)
           const tagger2 = taggerMap.get(tag.second_tagger_id)
-          return {
+          const conflict = {
             tweetId: tag.tweet_id,
             content: tweet.tweet_content || 'No content available',
             author: tweet.tweet_author_name || 'Unknown',
@@ -93,6 +93,8 @@ export default function AdminPage({ user, onLogout }) {
               keywords: tag.keywords_tagger_2 || [],
             },
           }
+          console.log(`[AdminPage] Conflict for tweet ${tag.tweet_id}:`, conflict)
+          return conflict
         })
 
       setConflicts(detectedConflicts)

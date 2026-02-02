@@ -81,6 +81,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
     setCurrentTag(saved?.tag || null)
     setCurrentKeywords(saved?.keywords || [])
     setMessage('')
+    console.log(`[AdminDesign] Current conflict:`, current)
   }, [currentIdx, current, decisions])
 
   const toggleKeyword = (wordId) => {
