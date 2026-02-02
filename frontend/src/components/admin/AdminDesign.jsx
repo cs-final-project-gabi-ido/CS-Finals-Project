@@ -293,9 +293,13 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                         </div>
                         <div>
                           <small className="text-muted">Feature:</small>
-                          <span className="ms-2 small">
-                            {current.tagger1.keywords?.length ? current.tagger1.keywords.join(', ') : '—'}
-                          </span>
+                          {current.tagger1.tag === 'POSITIVE' ? (
+                            <span className="ms-2 small">
+                              {current.tagger1.keywords?.length ? current.tagger1.keywords.join(', ') : '(no features selected)'}
+                            </span>
+                          ) : (
+                            <span className="ms-2 small text-muted">(no features)</span>
+                          )}
                         </div>
                       </Card.Body>
                     </Card>
@@ -314,9 +318,13 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                         </div>
                         <div>
                           <small className="text-muted">Feature:</small>
-                          <span className="ms-2 small">
-                            {current.tagger2.keywords?.length ? current.tagger2.keywords.join(', ') : '—'}
-                          </span>
+                          {current.tagger2.tag === 'POSITIVE' ? (
+                            <span className="ms-2 small">
+                              {current.tagger2.keywords?.length ? current.tagger2.keywords.join(', ') : '(no features selected)'}
+                            </span>
+                          ) : (
+                            <span className="ms-2 small text-muted">(no features)</span>
+                          )}
                         </div>
                       </Card.Body>
                     </Card>
