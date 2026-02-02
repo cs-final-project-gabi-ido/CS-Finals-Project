@@ -169,69 +169,9 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
     }
   }
 
-  const submitAll = async () => {
-    // Check all conflicts have decisions with tags
-    if (Object.keys(decisions).length !== conflicts.length) {
-      alert('Please make decisions for all conflicts before submitting.')
-      return
-    }
-    // Check POSITIVE tags have keywords
-    const invalidPositive = Object.values(decisions).some(
-      (v) => !v?.tag || (v.tag === 'POSITIVE' && (!v.keywords || v.keywords.length === 0))
-    )
-    if (invalidPositive) {
-      alert('Please select at least one keyword for all POSITIVE tags.')
-      return
-    }
-    
-    try {
-      setMessage('Submitting admin decisions...')
-      
-      // For each conflict, PUT tag entry with admin_id and expert keywords
-      for (const [tweetId, decision] of Object.entries(decisions)) {
-        const { tag, keywords: selectedKeywordIds } = decision
-        const keywordIdsToSave = tag === 'POSITIVE' ? selectedKeywordIds : []
-        const keywordTextsToSave = keywordIdsToSave.map((id) => {
-          const keyword = keywords.find((kw) => kw.word_id === id)
-          return keyword?.word_text || ''
-        }).filter((text) => text)
-        
-        // PUT tag entry with admin_id (sets expert_tag)
-        const tagPayload = {
-          tweet_id: tweetId,
-          expert_tag: tag,
-          keywords_expert: tag === 'POSITIVE' ? keywordTextsToSave : [],
-        }
-        
-        const tagRes = await fetch(`${API_BASE}/tags/${tweetId}?admin_id=${adminId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(tagPayload),
-        })
-        
-        if (!tagRes.ok) {
-          console.warn(`Warning: Failed to update tag for tweet ${tweetId}, continuing...`)
-        }
-        
-      }
-      
-      setMessage('')
-      alert('Admin decisions submitted!')
-      setDecisions({})
-      setCurrentIdx(0)
-      if (onRefresh) {
-        await onRefresh()
-      }
-    } catch (err) {
-      console.error('Submission error:', err)
-      setMessage(`Error submitting: ${err.message}`)
-    }
-  }
-
   const progress = conflicts.length
     ? Math.round(
-        (Object.values(decisions).filter((v) => v?.tag).length / conflicts.length) *
-          100
+        (conflicts.filter((c) => decisions[c.tweetId]?.tag).length / conflicts.length) * 100
       )
     : 0
 
@@ -261,7 +201,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
       <div className="mb-4">
         <div className="d-flex justify-content-between mb-2">
           <span className="fw-bold">Resolved</span>
-          <span>{Object.keys(decisions).length} / {conflicts.length}</span>
+          <span>{conflicts.filter((c) => decisions[c.tweetId]?.tag).length} / {conflicts.length}</span>
         </div>
         <div className="progress">
           <div className="progress-bar bg-primary" style={{ width: `${progress}%` }} />
@@ -405,16 +345,8 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
       ) : (
         <Card className="shadow-sm">
           <Card.Body className="text-center py-5">
-            <h4>All conflicts resolved!</h4>
-            <p className="text-muted">You have reviewed all {conflicts.length} tweets.</p>
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={submitAll}
-              disabled={Object.keys(decisions).length !== conflicts.length}
-            >
-              Submit All Decisions
-            </Button>
+            <h4>✓ All conflicts resolved!</h4>
+            <p className="text-muted">You have reviewed all {conflicts.length} conflicts in this batch.</p>
           </Card.Body>
         </Card>
       )}

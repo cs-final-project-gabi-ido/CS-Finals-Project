@@ -331,7 +331,14 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         </div>
       </div>
 
-      {currentIndex < tweets.length ? (
+      {progress === 100 ? (
+        <Card className="shadow-sm">
+          <Card.Body className="text-center py-5">
+            <h4>✓ Batch Complete!</h4>
+            <p className="text-muted mb-3">You have successfully tagged all {tweets.length} tweets in your batch.</p>
+          </Card.Body>
+        </Card>
+      ) : currentIndex < tweets.length ? (
         <Row>
           <Col lg={8}>
             <Card className="mb-4 shadow-sm">
