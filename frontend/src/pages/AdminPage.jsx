@@ -38,6 +38,9 @@ export default function AdminPage({ user, onLogout }) {
         taggersRes.json(),
       ])
 
+      console.log(`[AdminPage] Fetched ${tags?.length || 0} tags`)
+      console.log(`[AdminPage] First tag:`, tags?.[0])
+
       const tweetMap = new Map(
         (tweets || []).map((t) => [t.tweet_id, t])
       )
@@ -54,6 +57,7 @@ export default function AdminPage({ user, onLogout }) {
         return JSON.stringify(normA) === JSON.stringify(normB)
       }
 
+      console.log(`[AdminPage] Filtering ${tags?.length || 0} tags for conflicts...`)
       const detectedConflicts = (tags || [])
         .filter((tag) => {
           // Include if no expert_tag AND:
@@ -97,6 +101,7 @@ export default function AdminPage({ user, onLogout }) {
           return conflict
         })
 
+      console.log(`[AdminPage] Detected ${detectedConflicts.length} conflicts`)
       setConflicts(detectedConflicts)
     } catch (err) {
       console.error('Failed to load conflicts', err)
