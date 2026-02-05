@@ -25,12 +25,6 @@ const Analytics = () => {
         queryKey: ["tags"],
         queryFn: fetchAllTags,
     });
-    const {
-        data: tagLogs,
-    } = useQuery({
-        queryKey: ["tagLogs"],
-        queryFn: fetchTagsLogs,
-    });
 
     const normalizeKeywords = (arr = []) => Array.from(
         new Set((arr || []).filter(Boolean).map((k) => k.trim()).filter(Boolean))
