@@ -52,10 +52,11 @@ class TweetRead(TweetBase):
 
 # --- XUSER (Author) SCHEMAS ---
 class XUserBase(BaseModel):
-    user_id: str
-    user_name: Optional[str] = None
+    user_name: str
+    user_id: Optional[str] = None
     user_x_account_url: Optional[str] = None
     user_location: Optional[str] = None
+    valuable: Optional[str] = None
 
 class XUserCreate(XUserBase):
     pass
