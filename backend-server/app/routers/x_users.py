@@ -40,8 +40,8 @@ def delete_user(user_name: str, db: Session = Depends(database.get_db)):
     db.commit()
     return None
 
-@router.patch("/users/{user_name}", response_model=schemas.XUser)
-def update_user(user_name: str, user_update: schemas.XUserBase, db: Session = Depends(database.get_db)):
+@router.patch("/users/", response_model=schemas.XUser)
+def update_user(user_update: schemas.XUserBase, db: Session = Depends(database.get_db)):
 
     db_user = db.query(models.x_user).filter(models.x_user.user_name == user_name).first()
     
