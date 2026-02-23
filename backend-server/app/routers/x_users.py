@@ -24,15 +24,15 @@ def read_users(skip: int = 0, limit: int = 100000, db: Session = Depends(databas
     return users
 
 @router.get("/users/{username}", response_model=schemas.XUser)
-def read_user(user_name: str, db: Session = Depends(database.get_db)):
-    x_user = db.query(models.x_user).filter(models.x_user.user_name == user_name).first()
+def read_user(username: str, db: Session = Depends(database.get_db)):
+    x_user = db.query(models.x_user).filter(models.x_user.user_name == username).first()
     if x_user is None:
         raise HTTPException(status_code=404, detail="x_user not found")
     return x_user
 
 @router.delete("/users/{username}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user(user_name: str, db: Session = Depends(database.get_db)):
-    db_user = db.query(models.x_user).filter(models.x_user.user_name == user_name).first()
+def delete_user(username: str, db: Session = Depends(database.get_db)):
+    db_user = db.query(models.x_user).filter(models.x_user.user_name == username).first()
     if db_user is None:
         raise HTTPException(status_code=404, detail="x_user not found")
     
@@ -41,9 +41,9 @@ def delete_user(user_name: str, db: Session = Depends(database.get_db)):
     return None
 
 @router.patch("/users/{username}", response_model=schemas.XUser)
-def update_user(user_name: str, user_update: schemas.XUserBase, db: Session = Depends(database.get_db)):
+def update_user(username: str, user_update: schemas.XUserBase, db: Session = Depends(database.get_db)):
 
-    db_user = db.query(models.x_user).filter(models.x_user.user_name == user_name).first()
+    db_user = db.query(models.x_user).filter(models.x_user.user_name == username).first()
     
     if db_user is None:
         raise HTTPException(status_code=404, detail="x_user not found")
