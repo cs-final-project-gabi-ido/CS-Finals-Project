@@ -23,16 +23,16 @@ def read_users(skip: int = 0, limit: int = 100000, db: Session = Depends(databas
     users = db.query(models.x_user).offset(skip).limit(limit).all()
     return users
 
-@router.get("/users/{username}", response_model=schemas.XUser)
-def read_user(username: str, db: Session = Depends(database.get_db)):
-    x_user = db.query(models.x_user).filter(models.x_user.user_name == username).first()
+@router.get("/users/{user_name}", response_model=schemas.XUser)
+def read_user(user_name: str, db: Session = Depends(database.get_db)):
+    x_user = db.query(models.x_user).filter(models.x_user.user_name == user_name).first()
     if x_user is None:
         raise HTTPException(status_code=404, detail="x_user not found")
     return x_user
 
-@router.delete("/users/{username}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user(username: str, db: Session = Depends(database.get_db)):
-    db_user = db.query(models.x_user).filter(models.x_user.user_name == username).first()
+@router.delete("/users/{user_name}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(user_name: str, db: Session = Depends(database.get_db)):
+    db_user = db.query(models.x_user).filter(models.x_user.user_name == user_name).first()
     if db_user is None:
         raise HTTPException(status_code=404, detail="x_user not found")
     
@@ -40,10 +40,10 @@ def delete_user(username: str, db: Session = Depends(database.get_db)):
     db.commit()
     return None
 
-@router.patch("/users/{username}", response_model=schemas.XUser)
-def update_user(username: str, user_update: schemas.XUserBase, db: Session = Depends(database.get_db)):
+@router.patch("/users/{user_name}", response_model=schemas.XUser)
+def update_user(user_name: str, user_update: schemas.XUserBase, db: Session = Depends(database.get_db)):
 
-    db_user = db.query(models.x_user).filter(models.x_user.user_name == username).first()
+    db_user = db.query(models.x_user).filter(models.x_user.user_name == user_name).first()
     
     if db_user is None:
         raise HTTPException(status_code=404, detail="x_user not found")
