@@ -56,7 +56,7 @@ class XUserBase(BaseModel):
     user_id: Optional[str] = None
     user_x_account_url: Optional[str] = None
     user_location: Optional[str] = None
-    valuable: Optional[str] = None
+    valuable: Optional[bool] = None
 
 class XUserCreate(XUserBase):
     pass
