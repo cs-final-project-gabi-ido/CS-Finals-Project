@@ -6,8 +6,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [selections, setSelections] = useState({})
-  const [submittedTweets, setSubmittedTweets] = useState({})
+  const [tagsByTweet, setTagsByTweet] = useState({})
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
@@ -15,44 +14,24 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   const [loadingKeywords, setLoadingKeywords] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Load from localStorage on mount
-  useEffect(() => {
-    const storedIndex = localStorage.getItem(`tagger_${taggerId}_index`)
-    const storedSelections = localStorage.getItem(`tagger_${taggerId}_selections`)
-    const storedSubmitted = localStorage.getItem(`tagger_${taggerId}_submitted`)
-
-    if (storedIndex !== null) {
-      const idx = parseInt(storedIndex)
-      if (idx >= 0 && idx < tweets.length) {
-        setCurrentIndex(idx)
+  const refreshTags = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/tags/`)
+      if (!res.ok) return
+      const data = await res.json()
+      const mapped = {}
+      for (const tag of data || []) {
+        mapped[tag.tweet_id] = tag
       }
+      setTagsByTweet(mapped)
+    } catch (err) {
+      console.error('Error fetching tags:', err)
     }
-
-    if (storedSelections) {
-      try {
-        setSelections(JSON.parse(storedSelections))
-      } catch (err) {
-        console.error('Error parsing selections from localStorage:', err)
-      }
-    }
-
-    if (storedSubmitted) {
-      try {
-        setSubmittedTweets(JSON.parse(storedSubmitted))
-      } catch (err) {
-        console.error('Error parsing submitted tweets from localStorage:', err)
-      }
-    }
-  }, [taggerId, tweets.length])
-
-  // Save to localStorage whenever index or selections change
-  useEffect(() => {
-    localStorage.setItem(`tagger_${taggerId}_index`, currentIndex.toString())
-  }, [currentIndex, taggerId])
+  }
 
   useEffect(() => {
-    localStorage.setItem(`tagger_${taggerId}_selections`, JSON.stringify(selections))
-  }, [selections, taggerId])
+    refreshTags()
+  }, [])
 
   // Fetch keywords from API on mount
   useEffect(() => {
@@ -76,18 +55,36 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
 
   const current = tweets[currentIndex]
 
-  // Load saved selection when navigating between tweets
   useEffect(() => {
     if (!current) {
       setCurrentTag(null)
       setCurrentKeywords([])
       return
     }
-    const saved = selections[current.tweet_id]
-    setCurrentTag(saved?.tag || null)
-    setCurrentKeywords(saved?.keywords || [])
+
+    const tagData = tagsByTweet[current.tweet_id]
+    const isFirst = tagData?.first_tagger_id === taggerId
+    const isSecond = tagData?.second_tagger_id === taggerId
+
+    if (isFirst) {
+      setCurrentTag(tagData?.label_first_tagger || null)
+      const selectedIds = (tagData?.keywords_tagger_1 || [])
+        .map((text) => keywords.find((kw) => kw.word_text === text)?.word_id)
+        .filter(Boolean)
+      setCurrentKeywords(selectedIds)
+    } else if (isSecond) {
+      setCurrentTag(tagData?.label_second_tagger || null)
+      const selectedIds = (tagData?.keywords_tagger_2 || [])
+        .map((text) => keywords.find((kw) => kw.word_text === text)?.word_id)
+        .filter(Boolean)
+      setCurrentKeywords(selectedIds)
+    } else {
+      setCurrentTag(null)
+      setCurrentKeywords([])
+    }
+
     setMessage('')
-  }, [currentIndex, current, selections])
+  }, [currentIndex, current, tagsByTweet, keywords, taggerId])
 
   const toggleKeyword = (wordId) => {
     setCurrentKeywords((prev) =>
@@ -146,7 +143,9 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       const currentTaggerIsFirst = tagData?.first_tagger_id === taggerId
       const currentTaggerIsSecond = tagData?.second_tagger_id === taggerId
       const isFirstTagger = currentTaggerIsFirst || (!tagData || (!tagData.first_tagger_id && !currentTaggerIsSecond))
-      const isUpdate = submittedTweets[tweetId]
+      const isUpdate =
+        (isFirstTagger && !!tagData?.label_first_tagger) ||
+        (!isFirstTagger && !!tagData?.label_second_tagger)
       const otherTaggerId = isFirstTagger ? tagData?.second_tagger_id : tagData?.first_tagger_id
       const otherTaggerLabel = isFirstTagger ? tagData?.label_second_tagger : tagData?.label_first_tagger
       const expertTag = tagData?.expert_tag
@@ -184,19 +183,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         throw new Error(`Failed to submit tag for tweet ${tweetId}`)
       }
 
-      // Mark as submitted and save to selections
-      const newSelections = {
-        ...selections,
-        [tweetId]: { tag: currentTag, keywords: keywordIdsToSave },
-      }
-      const newSubmitted = {
-        ...submittedTweets,
-        [tweetId]: true,
-      }
-
-      setSelections(newSelections)
-      setSubmittedTweets(newSubmitted)
-      localStorage.setItem(`tagger_${taggerId}_submitted`, JSON.stringify(newSubmitted))
+      await refreshTags()
 
       setMessage(isUpdate ? 'Tag updated successfully!' : 'Tag submitted successfully!')
 
@@ -226,86 +213,15 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     }
   }
 
-  const handleSubmitAll = async () => {
-    // Check all tweets have selections with tags
-    if (Object.keys(selections).length !== tweets.length) {
-      setMessage('Please tag all tweets before submitting.')
-      return
-    }
-    // Check POSITIVE tags have keywords
-    const invalidPositive = Object.values(selections).some(
-      (v) => !v?.tag || (v.tag === 'POSITIVE' && (!v.keywords || v.keywords.length === 0))
-    )
-    if (invalidPositive) {
-      setMessage('Please select at least one feature for all POSITIVE tags.')
-      return
-    }
+  const completedCount = tweets.filter((tweet) => {
+    const tagData = tagsByTweet[tweet.tweet_id]
+    if (!tagData) return false
+    if (tagData.first_tagger_id === taggerId) return !!tagData.label_first_tagger
+    if (tagData.second_tagger_id === taggerId) return !!tagData.label_second_tagger
+    return false
+  }).length
 
-    try {
-      setMessage('Submitting...')
-
-      // For each tweet, POST tag entry once with keyword arrays
-      for (const [tweetId, decision] of Object.entries(selections)) {
-        const { tag, keywords: selectedKeywordIds } = decision
-        const keywordIdsToSave = tag === 'POSITIVE' ? selectedKeywordIds : []
-        const keywordTextsToSave = keywordIdsToSave.map((id) => {
-          const keyword = keywords.find((kw) => kw.word_id === id)
-          return keyword?.word_text || ''
-        }).filter((text) => text)
-
-        // Fetch current tag state to determine which tagger slot to fill
-        const tagRes = await fetch(`${API_BASE}/tags/${tweetId}`)
-        let tagData = null
-        if (tagRes.ok) {
-          tagData = await tagRes.json()
-        }
-
-        // Determine if this is first or second tagger
-        const currentTaggerIsFirst = tagData?.first_tagger_id === taggerId
-        const currentTaggerIsSecond = tagData?.second_tagger_id === taggerId
-        const isFirstTagger = currentTaggerIsFirst || (!tagData || (!tagData.first_tagger_id && !currentTaggerIsSecond))
-
-        // POST/PUT tag entry ONCE for this tweet
-        const tagPayload = {
-          tweet_id: tweetId,
-          [isFirstTagger ? 'first_tagger_id' : 'second_tagger_id']: taggerId,
-          [isFirstTagger ? 'label_first_tagger' : 'label_second_tagger']: tag,
-          [isFirstTagger ? 'keywords_tagger_1' : 'keywords_tagger_2']:
-            tag === 'POSITIVE' ? keywordTextsToSave : [],
-        }
-
-        const method = tagData ? 'PUT' : 'POST'
-        const tagUrl = tagData ? `${API_BASE}/tags/${tweetId}` : `${API_BASE}/tags/`
-
-        const tagResult = await fetch(tagUrl, {
-          method,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(tagPayload),
-        })
-
-        if (!tagResult.ok) {
-          throw new Error(`Failed to submit tag for tweet ${tweetId}`)
-        }
-
-      }
-
-      setMessage('')
-      alert('All taggings submitted successfully!')
-      // Reset selections after successful submit
-      setSelections({})
-      setCurrentIndex(0)
-    } catch (err) {
-      console.error('Submission error:', err)
-      setMessage(`Error submitting: ${err.message}`)
-    }
-  }
-
-  const progress = tweets.length
-    ? Math.round(
-      (Object.values(selections).filter((v) => v?.tag).length / tweets.length) *
-      100
-    )
-    : 0
+  const progress = tweets.length ? Math.round((completedCount / tweets.length) * 100) : 0
 
   if (!tweets.length) {
     return (
@@ -324,7 +240,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       <div className="mb-4">
         <div className="d-flex justify-content-between mb-2">
           <span className="fw-bold">Progress</span>
-          <span>{Object.keys(selections).length} / {tweets.length}</span>
+          <span>{completedCount} / {tweets.length}</span>
         </div>
         <div className="progress">
           <div className="progress-bar bg-success" style={{ width: `${progress}%` }} />
@@ -421,11 +337,23 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                 {message && <div className="mt-3 text-success small">{message}</div>}
                 <div className="d-grid gap-2 mt-3">
                   <Button
-                    variant={submittedTweets[current?.tweet_id] ? 'info' : 'primary'}
+                    variant={
+                      (tagsByTweet[current?.tweet_id]?.first_tagger_id === taggerId && tagsByTweet[current?.tweet_id]?.label_first_tagger) ||
+                      (tagsByTweet[current?.tweet_id]?.second_tagger_id === taggerId && tagsByTweet[current?.tweet_id]?.label_second_tagger)
+                        ? 'info'
+                        : 'primary'
+                    }
                     onClick={handleSubmit}
                     disabled={isSubmitting}
                   >
-                    {isSubmitting ? 'Submitting...' : submittedTweets[current?.tweet_id] ? 'Update' : 'Submit'}
+                    {isSubmitting
+                      ? 'Submitting...'
+                      : (
+                        (tagsByTweet[current?.tweet_id]?.first_tagger_id === taggerId && tagsByTweet[current?.tweet_id]?.label_first_tagger) ||
+                        (tagsByTweet[current?.tweet_id]?.second_tagger_id === taggerId && tagsByTweet[current?.tweet_id]?.label_second_tagger)
+                      )
+                        ? 'Update'
+                        : 'Submit'}
                   </Button>
                   <div className="d-flex justify-content-between">
                     <Button variant="outline-secondary" onClick={prevTweet} disabled={currentIndex === 0}>Previous</Button>
@@ -439,19 +367,8 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       ) : (
         <Card className="shadow-sm">
           <Card.Body className="text-center py-5">
-            <h4>All tweets tagged!</h4>
-            <p className="text-muted">You have labeled all {tweets.length} tweets.</p>
-            <Button
-              variant="success"
-              size="lg"
-              onClick={handleSubmitAll}
-              disabled={
-                Object.values(selections).filter((v) => v?.tag && v?.keywords && v.keywords.length > 0).length !==
-                tweets.length
-              }
-            >
-              Submit All Taggings
-            </Button>
+            <h4>✓ Batch Complete!</h4>
+            <p className="text-muted">You have finished your batch of {tweets.length} tweets.</p>
           </Card.Body>
         </Card>
       )}
