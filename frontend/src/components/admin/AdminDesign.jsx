@@ -4,9 +4,7 @@ import { createExpertReviewLogs } from '../../services/taggerService.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-export default function AdminDesign({ conflicts = [], loading = false, adminId }) {
-  const [decisions, setDecisions] = useState({})
-  const [submittedConflicts, setSubmittedConflicts] = useState({})
+export default function AdminDesign({ conflicts = [], loading = false, adminId, batchStats = { total: 0, resolved: 0 }, onRefresh }) {
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
@@ -14,45 +12,6 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  // Load from localStorage on mount
-  useEffect(() => {
-    const storedIndex = localStorage.getItem(`admin_${adminId}_index`)
-    const storedDecisions = localStorage.getItem(`admin_${adminId}_decisions`)
-    const storedSubmitted = localStorage.getItem(`admin_${adminId}_submitted`)
-    
-    if (storedIndex !== null) {
-      const idx = parseInt(storedIndex)
-      if (idx >= 0 && idx < conflicts.length) {
-        setCurrentIdx(idx)
-      }
-    }
-    
-    if (storedDecisions) {
-      try {
-        setDecisions(JSON.parse(storedDecisions))
-      } catch (err) {
-        console.error('Error parsing decisions from localStorage:', err)
-      }
-    }
-
-    if (storedSubmitted) {
-      try {
-        setSubmittedConflicts(JSON.parse(storedSubmitted))
-      } catch (err) {
-        console.error('Error parsing submitted conflicts from localStorage:', err)
-      }
-    }
-  }, [adminId, conflicts.length])
-
-  // Save to localStorage whenever index or decisions change
-  useEffect(() => {
-    localStorage.setItem(`admin_${adminId}_index`, currentIdx.toString())
-  }, [currentIdx, adminId])
-
-  useEffect(() => {
-    localStorage.setItem(`admin_${adminId}_decisions`, JSON.stringify(decisions))
-  }, [decisions, adminId])
 
   // Fetch keywords from API on mount
   useEffect(() => {
@@ -77,16 +36,16 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
   const current = conflicts[currentIdx]
 
   useEffect(() => {
-    const saved = decisions[current?.tweetId]
-    setCurrentTag(saved?.tag || null)
-    setCurrentKeywords(saved?.keywords || [])
+    setCurrentTag(null)
+    setCurrentKeywords([])
     setMessage('')
-    console.log(`[AdminDesign] Current conflict:`, current)
-    if (current) {
-      console.log(`  tagger1.keywords:`, current.tagger1?.keywords)
-      console.log(`  tagger2.keywords:`, current.tagger2?.keywords)
+  }, [currentIdx, current])
+
+  useEffect(() => {
+    if (currentIdx > 0 && currentIdx >= conflicts.length) {
+      setCurrentIdx(Math.max(0, conflicts.length - 1))
     }
-  }, [currentIdx, current, decisions])
+  }, [conflicts.length, currentIdx])
 
   const toggleKeyword = (wordId) => {
     setCurrentKeywords((prev) => (prev.includes(wordId) ? prev.filter((id) => id !== wordId) : [...prev, wordId]))
@@ -112,7 +71,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
         const keyword = keywords.find((kw) => kw.word_id === id)
         return keyword?.word_text || ''
       }).filter((text) => text)
-      const isUpdate = submittedConflicts[tweetId]
+      const isUpdate = false
       
       // PUT tag entry with admin_id (sets expert_tag)
       const tagPayload = {
@@ -139,21 +98,10 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
         throw new Error(`Failed to update tag for tweet ${tweetId}`)
       }
       
-      // Mark as submitted and save to decisions
-      const newDecisions = {
-        ...decisions,
-        [tweetId]: { tag: currentTag, keywords: keywordIdsToSave },
-      }
-      const newSubmitted = {
-        ...submittedConflicts,
-        [tweetId]: true,
-      }
-      
-      setDecisions(newDecisions)
-      setSubmittedConflicts(newSubmitted)
-      localStorage.setItem(`admin_${adminId}_submitted`, JSON.stringify(newSubmitted))
-      
       setMessage(isUpdate ? 'Decision updated successfully!' : 'Decision submitted successfully!')
+      if (onRefresh) {
+        await onRefresh()
+      }
       
       // Auto-advance to next conflict if not at the end
       setTimeout(() => {
@@ -169,10 +117,8 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
     }
   }
 
-  const progress = conflicts.length
-    ? Math.round(
-        (conflicts.filter((c) => decisions[c.tweetId]?.tag).length / conflicts.length) * 100
-      )
+  const progress = batchStats.total
+    ? Math.round((batchStats.resolved / batchStats.total) * 100)
     : 0
 
   if (loading) {
@@ -201,7 +147,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
       <div className="mb-4">
         <div className="d-flex justify-content-between mb-2">
           <span className="fw-bold">Resolved</span>
-          <span>{conflicts.filter((c) => decisions[c.tweetId]?.tag).length} / {conflicts.length}</span>
+          <span>{batchStats.resolved} / {batchStats.total}</span>
         </div>
         <div className="progress">
           <div className="progress-bar bg-primary" style={{ width: `${progress}%` }} />
@@ -325,13 +271,13 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
                 {message && <Alert className="mt-2 mb-0 py-1" variant="success">{message}</Alert>}
                 <div className="d-grid gap-2 mt-3">
                   <Button 
-                    variant={submittedConflicts[current?.tweetId] ? 'info' : 'primary'} 
+                    variant={'primary'} 
                     size="sm" 
                     className="w-100" 
                     onClick={handleSubmit}
                     disabled={isSubmitting}
                   >
-                    {isSubmitting ? 'Submitting...' : submittedConflicts[current?.tweetId] ? 'Update Decision' : 'Submit Decision'}
+                    {isSubmitting ? 'Submitting...' : 'Submit Decision'}
                   </Button>
                   <div className="d-flex justify-content-between">
                     <Button variant="outline-secondary" size="sm" onClick={() => setCurrentIdx((i) => Math.max(0, i-1))}>Previous</Button>
@@ -346,7 +292,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId }
         <Card className="shadow-sm">
           <Card.Body className="text-center py-5">
             <h4>✓ All conflicts resolved!</h4>
-            <p className="text-muted">You have reviewed all {conflicts.length} conflicts in this batch.</p>
+            <p className="text-muted">You have reviewed all conflicts in this batch.</p>
           </Card.Body>
         </Card>
       )}
