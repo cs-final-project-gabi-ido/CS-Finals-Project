@@ -1,27 +1,16 @@
 import requests
+from DButills import fetch_tags, fetch_tweets, fetch_taggers, fetch_regular_taggers
 
+# --------- CONFIG ---------
 URL = "https://cs-finals-project-production.up.railway.app/"
+# --------------------------
+# This file is responsible for:
+# 1) Fetching tweets, tags and taggers from the DB
+# 2) Finding tweets that are not assigned to any tagger yet
+# 3) Dividing the unassigned tweets between the taggers, while trying to be as fair as possible regard to the intrest of the post, prioritized by the keywords in the tweet content.
+# 4) Post the assignments to the DB (in the tags table)
 
-def fetch_tags():
-  result = requests.get(f"{URL}/tags")
-  tags = result.json()
-  return tags
-
-def fetch_tweets():
-  result = requests.get(f"{URL}/tweets")
-  tweets = result.json()
-  return tweets
-
-def fetch_taggers():
-  result = requests.get(f'{URL}/taggers')
-  taggers = result.json()
-  return taggers
-
-def fetch_regular_taggers(taggers):
-  return [tagger for tagger in taggers if not tagger["is_admin"]]
-  
-
-def get_tweets_dont_appear_in_tags(tweets, tags):
+def get_unassigned_tweets(tweets, tags):
   tweet_ids_in_tags = [tag["tweet_id"] for tag in tags]
   tweets_dont_appear_in_tags = []
   for tweet in tweets:
@@ -29,7 +18,7 @@ def get_tweets_dont_appear_in_tags(tweets, tags):
       tweets_dont_appear_in_tags.append(tweet)
   return tweets_dont_appear_in_tags
     
-def taggers_devision(taggers, tweets_for_division):
+def get_taggers_devision(taggers, tweets_for_division):
   tweets_number = len(tweets_for_division) * 2
   taggers_number = len(taggers)
   tweets_per_tagger_number = tweets_number // taggers_number
@@ -49,7 +38,7 @@ def taggers_devision(taggers, tweets_for_division):
       
   return taggers_devision
 
-def tweets_contain_words(words, tweets):
+def tweets_contain_keywords(words, tweets):
     tweets_with_words = []
 
     words_lower = [w.lower() for w in words]
@@ -105,7 +94,7 @@ def tweets_devision(
 
         # They will be distinct because heap elements are per tagger_id
         # (Assuming no duplicates in heap)
-        tweet_id = tweet.get("tweet_id") or tweet.get("Tweet_id") or tweet.get("id")
+        tweet_id = tweet.get("tweet_id") or tweet.get("Tweet_id")
         if tweet_id is None:
             raise KeyError("Tweet object must contain tweet_id (or Tweet_id / id).")
 
@@ -250,17 +239,14 @@ def analyze_assignments(assignments):
     }
 
 
-def main():
+def assign_tweets():
   tags = fetch_tags()
   tweets = fetch_tweets()
   taggers = fetch_taggers()
-  tweets_dont_appear_in_tags = get_tweets_dont_appear_in_tags(tweets, tags)
-  print(f"tweets_dont_appear_in_tags: {len(tweets_dont_appear_in_tags)}")
-  print(f"tweets: {len(tweets)}")
+  tweets_dont_appear_in_tags = get_unassigned_tweets(tweets, tags)
   regular_taggers = fetch_regular_taggers(taggers)
-  taggers_devision_dic = taggers_devision(regular_taggers, tweets_dont_appear_in_tags)
-  tweets_with_words, other_tweets = tweets_contain_words(["islam", "Muslim", "sharia"], tweets_dont_appear_in_tags)
-  print(f"tweets_with_words: {len(tweets_with_words)}")
+  taggers_devision_dic = get_taggers_devision(regular_taggers, tweets_dont_appear_in_tags)
+  tweets_with_words, other_tweets = tweets_contain_keywords(["islam", "Muslim", "sharia"], tweets_dont_appear_in_tags)
   assignments = tweets_devision(tweets_with_words, other_tweets, regular_taggers, taggers_devision_dic)
 
   taggers_dict = {}
@@ -268,20 +254,11 @@ def main():
     taggers_dict[assignment["first_tagger_id"]] = taggers_dict.get(assignment["first_tagger_id"], 0) + 1
     taggers_dict[assignment["second_tagger_id"]] = taggers_dict.get(assignment["second_tagger_id"], 0) + 1
   
-  print(taggers_dict)
-  countr = 0
-  for key, value in taggers_dict.items():
-    countr += value
-  print(countr)
-  
   analyze_assignments(assignments)
 
-#   results = post_assignments_to_tags(assignments)
-#   print(results) 
-#   better just to get the data as JSON and paste it in the DB directly
-    
+  results = post_assignments_to_tags(assignments)
+  print("\n========== POST RESULTS ==========")
+  print(results)
 
-if __name__ == "__main__":
-  main();
 
 
