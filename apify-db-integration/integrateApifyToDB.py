@@ -10,7 +10,7 @@ def main():
     tweets = scraped_data
     # Post the scraped tweets to the database
     post_tweets(tweets)
-    # Assign tweets to taggers
+    # Assign tweets to taggers and post the assignments to the database in tags table
     assign_tweets()
 
 
