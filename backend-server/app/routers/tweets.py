@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from .. import models, schemas, database
+from sqlalchemy.dialects.postgresql import insert
 
 
 router = APIRouter(prefix="/tweets", tags=["tweets"])
@@ -29,3 +30,22 @@ def create_tweet(tweet: schemas.TweetCreate, db: Session = Depends(database.get_
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Error creating tweet: {str(e)}")
 
+@router.post("/bulk", status_code=201)
+def create_tweets_bulk(tweets: list[schemas.TweetCreate], db: Session = Depends(database.get_db)):
+    values = [tweet.model_dump() for tweet in tweets]
+
+    stmt = insert(models.Tweet).values(values)
+    stmt = stmt.on_conflict_do_nothing(index_elements=["tweet_id"])
+
+    try:
+        result = db.execute(stmt)
+        db.commit()
+
+        return {
+            "received": len(values),
+            "inserted": result.rowcount
+        }
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Error creating tweets: {str(e)}")
