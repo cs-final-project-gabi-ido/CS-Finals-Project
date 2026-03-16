@@ -10,6 +10,7 @@ const BATCH_LIMIT = 50
 export default function AdminPage({ user, onLogout }) {
   const navigate = useNavigate()
   const [conflicts, setConflicts] = useState([])
+  const [batchStats, setBatchStats] = useState({ total: 0, resolved: 0 })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -38,9 +39,6 @@ export default function AdminPage({ user, onLogout }) {
         taggersRes.json(),
       ])
 
-      console.log(`[AdminPage] Fetched ${tags?.length || 0} tags`)
-      console.log(`[AdminPage] First tag:`, tags?.[0])
-
       const tweetMap = new Map(
         (tweets || []).map((t) => [t.tweet_id, t])
       )
@@ -57,15 +55,8 @@ export default function AdminPage({ user, onLogout }) {
         return JSON.stringify(normA) === JSON.stringify(normB)
       }
 
-      console.log(`[AdminPage] Filtering ${tags?.length || 0} tags for conflicts...`)
-      const detectedConflicts = (tags || [])
+      const conflictBatch = (tags || [])
         .filter((tag) => {
-          // Include if no expert_tag AND:
-          // 1. Tags conflict (both taggers tagged, but different), OR
-          // 2. At least one tagger was UNSURE, OR
-          // 3. Both POSITIVE but keywords arrays conflict
-          if (tag.expert_tag) return false
-
           const hasConflict = tag.label_first_tagger && tag.label_second_tagger && tag.label_first_tagger !== tag.label_second_tagger
           const hasUnsure = tag.label_first_tagger === 'UNSURE' || tag.label_second_tagger === 'UNSURE'
           const hasKeywordConflict =
@@ -76,11 +67,17 @@ export default function AdminPage({ user, onLogout }) {
           return hasConflict || hasUnsure || hasKeywordConflict
         })
         .slice(0, BATCH_LIMIT)
+
+      const resolvedCount = conflictBatch.filter((tag) => !!tag.expert_tag).length
+      setBatchStats({ total: conflictBatch.length, resolved: resolvedCount })
+
+      const detectedConflicts = conflictBatch
+        .filter((tag) => !tag.expert_tag)
         .map((tag) => {
           const tweet = tweetMap.get(tag.tweet_id) || {}
           const tagger1 = taggerMap.get(tag.first_tagger_id)
           const tagger2 = taggerMap.get(tag.second_tagger_id)
-          const conflict = {
+          return {
             tweetId: tag.tweet_id,
             content: tweet.tweet_content || 'No content available',
             author: tweet.tweet_author_name || 'Unknown',
@@ -97,11 +94,8 @@ export default function AdminPage({ user, onLogout }) {
               keywords: tag.keywords_tagger_2 || [],
             },
           }
-          console.log(`[AdminPage] Conflict for tweet ${tag.tweet_id}:`, conflict)
-          return conflict
         })
 
-      console.log(`[AdminPage] Detected ${detectedConflicts.length} conflicts`)
       setConflicts(detectedConflicts)
     } catch (err) {
       console.error('Failed to load conflicts', err)
@@ -135,7 +129,13 @@ export default function AdminPage({ user, onLogout }) {
         {error && <Alert variant="danger">{error}</Alert>}
 
         {/* Design content */}
-        <AdminDesign conflicts={conflicts} loading={loading} adminId={user?.id} />
+        <AdminDesign
+          conflicts={conflicts}
+          loading={loading}
+          adminId={user?.id}
+          batchStats={batchStats}
+          onRefresh={fetchConflicts}
+        />
       </Container>
     </div>
   )
