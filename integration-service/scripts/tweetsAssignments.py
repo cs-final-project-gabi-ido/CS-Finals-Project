@@ -260,5 +260,8 @@ def assign_tweets():
   print("\n========== POST RESULTS ==========")
   print(results)
 
+if __name__ == "__main__":  
+    assign_tweets()
+
 
 

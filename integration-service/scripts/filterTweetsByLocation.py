@@ -1,6 +1,7 @@
 
 from fetchingFromApifyDataset import fetch_apify_dataset
-from constanst import uk_locations_from_dataset_Fw3gEuY8uJv7fvZaY, uk_locations_from_dataset_Ez6x1H8qoiAH4FJRn, uk_locations
+from constanst import uk_locations, uk_locations_from_dataset_Fw3gEuY8uJv7fvZaY, uk_locations_from_dataset_Ez6x1H8qoiAH4FJRn, uk_locations_from_dataset_9zBIsqO4Ds1tuWJDr
+from postTweets import convert_data_to_tweet_posts, post_tweets
 
 def available_locations(dataset_id):
     tweets = fetch_apify_dataset(dataset_id)
@@ -25,9 +26,17 @@ def filter_by_location(dataset_id, locations = []):
 
 # this main function is taking all of the tweets we got from the dark search of apify by only terms and filter all the tweets that their authors located in uk.
 if __name__ == "__main__":
-    dataset_id = "Fw3gEuY8uJv7fvZaY"  # Replace with your actual dataset ID
-    available_locations_in_dataset = available_locations(dataset_id)
-    print(f"Available locations in the dataset: {available_locations_in_dataset}")
-    filtered_tweets=filter_by_location(dataset_id, uk_locations)
+    dataset_id = "40b9GSd7dwYJQfE7K"  # Replace with your actual dataset ID
+    # available_locations_in_dataset = available_locations(dataset_id)
+    # print(f"Available locations in the dataset: {available_locations_in_dataset}")
+    tweets = fetch_apify_dataset(dataset_id)
+    print(tweets[0])
+    hundred_tweets = tweets[:100]
+    filtered_tweets = [tweet for tweet in hundred_tweets if tweet.get("id")]
+    # filtered_tweets=filter_by_location(dataset_id, uk_locations)
     print(f"Number of tweets from the specified locations: {len(filtered_tweets)}")
+    tweets = convert_data_to_tweet_posts(filtered_tweets)
+    results =post_tweets(tweets)
+    print(f"Results of posting tweets: {results}")
+    
     

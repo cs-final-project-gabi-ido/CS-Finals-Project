@@ -4,7 +4,7 @@ from fetchingFromApifyDataset import fetch_apify_dataset
 from dataclasses import dataclass, asdict
 
 # --------- CONFIG ---------
-TWEETS_API_URL = "https://cs-finals-project-production.up.railway.app/tweets/"
+TWEETS_API_URL = "https://cs-finals-project-production.up.railway.app/tweets/bulk"
 # --------------------------
 
 from dataclasses import dataclass
@@ -30,11 +30,14 @@ def map_tweet(obj):
     )
 
 
-def post_tweet(item: TweetPost):
-    payload = asdict(item)
+def post_tweets(items: list[TweetPost]):
+    payload = [asdict(item) for item in items]
 
     try:
-        response = requests.post(TWEETS_API_URL, json=payload)
+        response = requests.post(
+            TWEETS_API_URL,
+            json=payload
+        )
 
         print("Status code:", response.status_code)
         print("Response body:", response.text)
@@ -59,14 +62,13 @@ def convert_data_to_tweet_posts(tweets):
 
 # --------- MAIN FUNCTION ---------
 # This function post tweets to the tweets API
-def post_tweets_from_apify():
-    data = fetch_apify_dataset("Fw3gEuY8uJv7fvZaY") 
+def post_tweets_from_apify(dataset_id = "kMLwydfcLM3UGkrjx"):
+    data = fetch_apify_dataset(dataset_id) 
     tweets = convert_data_to_tweet_posts(data)
     new_tweets = remove_uploaded_tweets(tweets) # Replace with your actual dataset ID
-    for tweet in new_tweets:
-        post_tweet(tweet)
-        print(f"Posted tweet with ID: {tweet.tweet_id}")
-    print (f"Total tweets to post: {len(tweets)}")
+    post_tweets(new_tweets)
+
+
 
 if __name__ == "__main__":
     post_tweets_from_apify()
