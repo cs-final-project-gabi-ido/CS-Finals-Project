@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Container, Button, Alert } from 'react-bootstrap'
 import AdminDesign from '../components/admin/AdminDesign'
+import { isConflictForAdminReview } from '../utils/conflictUtils'
 import './AdminPage.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
@@ -46,26 +47,8 @@ export default function AdminPage({ user, onLogout }) {
         (taggers || []).map((t) => [t.tagger_id, t])
       )
 
-      const normalizeKeywords = (arr = []) => Array.from(
-        new Set((arr || []).filter(Boolean).map((k) => k.trim()).filter(Boolean))
-      ).sort()
-      const keywordsMatch = (a = [], b = []) => {
-        const normA = normalizeKeywords(a)
-        const normB = normalizeKeywords(b)
-        return JSON.stringify(normA) === JSON.stringify(normB)
-      }
-
       const conflictBatch = (tags || [])
-        .filter((tag) => {
-          const hasConflict = tag.label_first_tagger && tag.label_second_tagger && tag.label_first_tagger !== tag.label_second_tagger
-          const hasUnsure = tag.label_first_tagger === 'UNSURE' || tag.label_second_tagger === 'UNSURE'
-          const hasKeywordConflict =
-            tag.label_first_tagger === 'POSITIVE' &&
-            tag.label_second_tagger === 'POSITIVE' &&
-            !keywordsMatch(tag.keywords_tagger_1, tag.keywords_tagger_2)
-
-          return hasConflict || hasUnsure || hasKeywordConflict
-        })
+        .filter(isConflictForAdminReview)
         .slice(0, BATCH_LIMIT)
 
       const resolvedCount = conflictBatch.filter((tag) => !!tag.expert_tag).length

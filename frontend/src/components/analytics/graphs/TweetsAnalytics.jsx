@@ -1,4 +1,5 @@
 import SummaryCard from './SummaryCard.jsx';
+import { isConflictForAdminReview } from '../../../utils/conflictUtils.js';
 const TweetsAnalytics = ({ tags }) => {
 
     const totalTweets = tags.map(tag => tag.tweet_id);
@@ -13,11 +14,9 @@ const TweetsAnalytics = ({ tags }) => {
     const unsureTagsLabeledByExpert = tags.filter(tag => ((tag.label_first_tagger === "UNSURE" || tag.label_second_tagger === "UNSURE") && tag.expert_tag)).map(tag => tag.tweet_id);
 
     const expertTaggedTweets = tags.filter(tag => tag.expert_tag).map(tag => tag.tweet_id);
-    const contradictoryTags = tags.filter(tag => {
-        const firstTag = tag.label_first_tagger;
-        const secondTag = tag.label_second_tagger;
-        return firstTag && secondTag && firstTag !== secondTag;
-    }).map(tag => tag.tweet_id);
+    const conflictsToResolve = tags
+        .filter(tag => isConflictForAdminReview(tag) && !tag.expert_tag)
+        .map(tag => tag.tweet_id);
 
     const summaryItems = [
         { label: "כמות ציוצים כוללת", value: totalTweets.length, variant: "primary", percentage: `${((totalTweets.length > 0) ? (totalTweets.length / totalTweets.length * 100).toFixed(2) : 0)}%` },
@@ -27,7 +26,7 @@ const TweetsAnalytics = ({ tags }) => {
         { label: "כמות ציוצים שתויגו כלא בטוח על ידי מתייג אחד או שניים", value: unsureTags.length, variant: "secondary", percentage: `${((taggedByTwoTweets.length > 0) ? (unsureTags.length / taggedByTwoTweets.length * 100).toFixed(2) : 0)}%` },
         { label: "כמות ציוצים שתויגו כלא בטוח על ידי מתייג אחד או שניים וקיבלו תיוג מומחה", value: unsureTagsLabeledByExpert.length, variant: "info", percentage: `${((unsureTags.length > 0) ? (unsureTagsLabeledByExpert.length / unsureTags.length * 100).toFixed(2) : 0)}%` },
         { label: "כמות ציוצים עם תיוג מומחה", value: expertTaggedTweets.length, variant: "info", percentage: `${((totalTweets.length > 0) ? (expertTaggedTweets.length / totalTweets.length * 100).toFixed(2) : 0)}%`, },
-        { label: "כמות ציוצים עם תיוג סותר", value: contradictoryTags.length, variant: "dark", percentage: `${((taggedByTwoTweets.length > 0) ? (contradictoryTags.length / taggedByTwoTweets.length * 100).toFixed(2) : 0)}%` },
+        { label: "כמות ציוצים עם קונפליקט פתוח להכרעת אדמין", value: conflictsToResolve.length, variant: "dark", percentage: `${((totalTweets.length > 0) ? (conflictsToResolve.length / totalTweets.length * 100).toFixed(2) : 0)}%` },
     ];
     return (
         <div className="d-flex justify-content-center align-items-center ">
