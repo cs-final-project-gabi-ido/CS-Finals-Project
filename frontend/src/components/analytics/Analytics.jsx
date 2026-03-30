@@ -26,16 +26,6 @@ const Analytics = () => {
         queryFn: fetchAllTags,
     });
 
-    const normalizeKeywords = (arr = []) => Array.from(
-        new Set((arr || []).filter(Boolean).map((k) => k.trim()).filter(Boolean))
-    ).sort();
-    const keywordsMatch = (a = [], b = []) => {
-        const normA = normalizeKeywords(a);
-        const normB = normalizeKeywords(b);
-        return JSON.stringify(normA) === JSON.stringify(normB);
-    };
-
-
     const regularTaggers = taggers ? taggers.filter(tagger => !tagger.is_admin) : [];
     const taggerStats = regularTaggers.map(tagger => {
         const tweetsOfTagger = tags ? tags.filter(tag => tag.first_tagger_id === tagger.tagger_id || tag.second_tagger_id === tagger.tagger_id) : [];
@@ -51,17 +41,11 @@ const Analytics = () => {
             const isSecond = tag.second_tagger_id === tagger.tagger_id;
 
             if (isFirst && tag.label_first_tagger) {
-                if (tag.label_first_tagger !== tag.expert_tag) return true;
-                if (tag.label_first_tagger === 'POSITIVE') {
-                    return !keywordsMatch(tag.keywords_tagger_1, tag.keywords_expert);
-                }
+                return tag.label_first_tagger !== tag.expert_tag;
             }
 
             if (isSecond && tag.label_second_tagger) {
-                if (tag.label_second_tagger !== tag.expert_tag) return true;
-                if (tag.label_second_tagger === 'POSITIVE') {
-                    return !keywordsMatch(tag.keywords_tagger_2, tag.keywords_expert);
-                }
+                return tag.label_second_tagger !== tag.expert_tag;
             }
 
             return false;
