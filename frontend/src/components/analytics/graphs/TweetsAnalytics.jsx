@@ -26,7 +26,7 @@ const TweetsAnalytics = ({ tags }) => {
         { label: "כמות ציוצים שתויגו כלא בטוח על ידי מתייג אחד או שניים", value: unsureTags.length, variant: "secondary", percentage: `${((taggedByTwoTweets.length > 0) ? (unsureTags.length / taggedByTwoTweets.length * 100).toFixed(2) : 0)}%` },
         { label: "כמות ציוצים שתויגו כלא בטוח על ידי מתייג אחד או שניים וקיבלו תיוג מומחה", value: unsureTagsLabeledByExpert.length, variant: "info", percentage: `${((unsureTags.length > 0) ? (unsureTagsLabeledByExpert.length / unsureTags.length * 100).toFixed(2) : 0)}%` },
         { label: "כמות ציוצים עם תיוג מומחה", value: expertTaggedTweets.length, variant: "info", percentage: `${((totalTweets.length > 0) ? (expertTaggedTweets.length / totalTweets.length * 100).toFixed(2) : 0)}%`, },
-        { label: "כמות ציוצים עם קונפליקט פתוח להכרעת אדמין", value: conflictsToResolve.length, variant: "dark", percentage: `${((totalTweets.length > 0) ? (conflictsToResolve.length / totalTweets.length * 100).toFixed(2) : 0)}%` },
+        { label: "כמות ציוצים עם קונפליקט פתוח להכרעת מומחה", value: conflictsToResolve.length, variant: "dark", percentage: `${((totalTweets.length > 0) ? (conflictsToResolve.length / totalTweets.length * 100).toFixed(2) : 0)}%` },
     ];
     return (
         <div className="d-flex justify-content-center align-items-center ">
