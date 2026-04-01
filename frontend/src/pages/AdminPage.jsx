@@ -47,9 +47,17 @@ export default function AdminPage({ user, onLogout }) {
         (taggers || []).map((t) => [t.tagger_id, t])
       )
 
-      const conflictBatch = (tags || [])
-        .filter(isConflictForAdminReview)
-        .slice(0, BATCH_LIMIT)
+      const allConflicts = (tags || []).filter(isConflictForAdminReview)
+      let conflictBatch = []
+
+      for (let i = 0; i < allConflicts.length; i += BATCH_LIMIT) {
+        const candidateBatch = allConflicts.slice(i, i + BATCH_LIMIT)
+        const hasUnresolved = candidateBatch.some((tag) => !tag.expert_tag)
+        if (hasUnresolved) {
+          conflictBatch = candidateBatch
+          break
+        }
+      }
 
       const resolvedCount = conflictBatch.filter((tag) => !!tag.expert_tag).length
       setBatchStats({ total: conflictBatch.length, resolved: resolvedCount })
