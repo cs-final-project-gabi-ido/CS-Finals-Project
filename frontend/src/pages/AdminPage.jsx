@@ -20,9 +20,11 @@ export default function AdminPage({ user, onLogout }) {
     navigate('/')
   }
 
-  const fetchConflicts = async () => {
+  const fetchConflicts = async (showLoading = true) => {
     try {
-      setLoading(true)
+      if (showLoading) {
+        setLoading(true)
+      }
       setError('')
       const [tagsRes, tweetsRes, taggersRes] = await Promise.all([
         fetch(`${API_BASE}/tags/`),
@@ -92,7 +94,9 @@ export default function AdminPage({ user, onLogout }) {
       console.error('Failed to load conflicts', err)
       setError('Failed to load conflicts from API')
     } finally {
-      setLoading(false)
+      if (showLoading) {
+        setLoading(false)
+      }
     }
   }
 
@@ -125,7 +129,7 @@ export default function AdminPage({ user, onLogout }) {
           loading={loading}
           adminId={user?.id}
           batchStats={batchStats}
-          onRefresh={fetchConflicts}
+          onRefresh={() => fetchConflicts(false)}
         />
       </Container>
     </div>
