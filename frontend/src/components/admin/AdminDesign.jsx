@@ -108,7 +108,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
         if (currentIdx < conflicts.length - 1) {
           setCurrentIdx((prev) => prev + 1)
         }
-      }, 500)
+      }, 10)
     } catch (err) {
       console.error('Submission error:', err)
       setMessage(`Error: ${err.message}`)

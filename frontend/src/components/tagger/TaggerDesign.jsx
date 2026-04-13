@@ -194,7 +194,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         if (currentIndex < tweets.length - 1) {
           setCurrentIndex((prev) => prev + 1)
         }
-      }, 500)
+      }, 10)
     } catch (err) {
       console.error('Submission error:', err)
       setMessage(`Error: ${err.message}`)
