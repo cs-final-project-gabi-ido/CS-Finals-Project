@@ -86,7 +86,9 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
         action: 'ADMIN_REVIEW',
         keywords: keywordTextsToSave,
       }
-      await createExpertReviewLogs(reviewDate);
+      createExpertReviewLogs(reviewDate).catch((error) => {
+        console.error('Expert review log write failed:', error)
+      })
       
       const tagRes = await fetch(`${API_BASE}/tags/${tweetId}?admin_id=${adminId}`, {
         method: 'PUT',
@@ -104,11 +106,9 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
       }
       
       // Auto-advance to next conflict if not at the end
-      setTimeout(() => {
-        if (currentIdx < conflicts.length - 1) {
-          setCurrentIdx((prev) => prev + 1)
-        }
-      }, 10)
+      if (currentIdx < conflicts.length - 1) {
+        setCurrentIdx((prev) => prev + 1)
+      }
     } catch (err) {
       console.error('Submission error:', err)
       setMessage(`Error: ${err.message}`)

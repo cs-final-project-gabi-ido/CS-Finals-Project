@@ -170,7 +170,9 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         label: currentTag,
         keywords: keywordTextsToSave,
       }
-      await createTagLog(tagLogData)
+      createTagLog(tagLogData).catch((error) => {
+        console.error('Tag log write failed:', error)
+      })
 
       const method = tagData ? 'PUT' : 'POST'
       const tagUrl = tagData ? `${API_BASE}/tags/${tweetId}` : `${API_BASE}/tags/`
@@ -190,11 +192,9 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setMessage(isUpdate ? 'Tag updated successfully!' : 'Tag submitted successfully!')
 
       // Auto-advance to next tweet if not at the end
-      setTimeout(() => {
-        if (currentIndex < tweets.length - 1) {
-          setCurrentIndex((prev) => prev + 1)
-        }
-      }, 10)
+      if (currentIndex < tweets.length - 1) {
+        setCurrentIndex((prev) => prev + 1)
+      }
     } catch (err) {
       console.error('Submission error:', err)
       setMessage(`Error: ${err.message}`)
