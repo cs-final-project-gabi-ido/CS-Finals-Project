@@ -7,8 +7,13 @@ from sqlalchemy.dialects.postgresql import insert
 router = APIRouter(prefix="/tweets", tags=["tweets"])
 
 @router.get("/", response_model=list[schemas.TweetRead])
-def get_all_tweets(db: Session = Depends(database.get_db)):
-    tweets = db.query(models.Tweet).all()
+def get_all_tweets(tweet_ids: str = None, db: Session = Depends(database.get_db)):
+    query = db.query(models.Tweet)
+    if tweet_ids:
+        ids = [tweet_id.strip() for tweet_id in tweet_ids.split(",") if tweet_id.strip()]
+        if ids:
+            query = query.filter(models.Tweet.tweet_id.in_(ids))
+    tweets = query.all()
     return tweets
 
 @router.get("/{tweet_id}", response_model=schemas.TweetRead)

@@ -17,31 +17,49 @@ export default function TaggerPage({ user, onLogout }) {
     const fetchTweets = async () => {
       try {
         setLoading(true)
-        // Fetch all tweets and all tags to determine bucket
-        const [tweetsRes, tagsRes] = await Promise.all([
-          fetch(`${API_BASE}/tweets/`),
-          fetch(`${API_BASE}/tags/`),
-        ])
-        if (!tweetsRes.ok || !tagsRes.ok) {
-          throw new Error('Failed to fetch tweets or tags')
+        const savedUser = localStorage.getItem('user')
+        const localUser = savedUser ? JSON.parse(savedUser) : null
+        const effectiveTaggerId = user?.id || localUser?.id
+
+        if (!effectiveTaggerId) {
+          throw new Error('Missing tagger id')
         }
 
-        const allTweets = await tweetsRes.json()
+        const tagsRes = await fetch(
+          `${API_BASE}/tags/?tagger_id=${encodeURIComponent(effectiveTaggerId)}&only_pending=true&limit=100000`
+        )
+        if (!tagsRes.ok) {
+          throw new Error('Failed to fetch tags')
+        }
+
         const allTags = await tagsRes.json()
 
         const availableUserTags = allTags.filter((tag) => {
-          return (
-            ((tag.first_tagger_id === user?.id) || (tag.second_tagger_id === user?.id)) &&
-            !tag.expert_tag
-          );
-        });
+          return (tag.first_tagger_id === effectiveTaggerId) || (tag.second_tagger_id === effectiveTaggerId)
+        })
         const availableTweetIds = new Set(
           availableUserTags.map((tag) => tag.tweet_id)
-        );
+        )
+
+        const tweetIds = Array.from(availableTweetIds)
+        if (!tweetIds.length) {
+          setTweets([])
+          setLoading(false)
+          return
+        }
+
+        const tweetsRes = await fetch(
+          `${API_BASE}/tweets/?tweet_ids=${encodeURIComponent(tweetIds.join(','))}`
+        )
+        if (!tweetsRes.ok) {
+          throw new Error('Failed to fetch tweets')
+        }
+
+        const allTweets = await tweetsRes.json()
 
         const userTweets = allTweets.filter((tweet) =>
           availableTweetIds.has(tweet.tweet_id)
-        );
+        )
 
         setTweets(userTweets)
         setLoading(false)

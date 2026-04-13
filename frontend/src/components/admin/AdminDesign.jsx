@@ -1,10 +1,17 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
 import { createExpertReviewLogs } from '../../services/taggerService.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-export default function AdminDesign({ conflicts = [], loading = false, adminId, batchStats = { total: 0, resolved: 0 }, onRefresh }) {
+export default function AdminDesign({
+  conflicts = [],
+  loading = false,
+  adminId,
+  batchStats = { total: 0, resolved: 0 },
+  onRefresh,
+  onConflictResolved,
+}) {
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
@@ -12,6 +19,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const refreshCounterRef = useRef(0)
 
   // Fetch keywords from API on mount
   useEffect(() => {
@@ -86,7 +94,9 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
         action: 'ADMIN_REVIEW',
         keywords: keywordTextsToSave,
       }
-      await createExpertReviewLogs(reviewDate);
+      createExpertReviewLogs(reviewDate).catch((error) => {
+        console.error('Expert review log write failed:', error)
+      })
       
       const tagRes = await fetch(`${API_BASE}/tags/${tweetId}?admin_id=${adminId}`, {
         method: 'PUT',
@@ -97,18 +107,17 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
       if (!tagRes.ok) {
         throw new Error(`Failed to update tag for tweet ${tweetId}`)
       }
-      
-      setMessage(isUpdate ? 'Decision updated successfully!' : 'Decision submitted successfully!')
-      if (onRefresh) {
-        await onRefresh()
+
+      if (onConflictResolved) {
+        onConflictResolved(tweetId)
       }
-      
-      // Auto-advance to next conflict if not at the end
-      setTimeout(() => {
-        if (currentIdx < conflicts.length - 1) {
-          setCurrentIdx((prev) => prev + 1)
-        }
-      }, 500)
+
+      refreshCounterRef.current += 1
+      if (onRefresh && refreshCounterRef.current % 5 === 0) {
+        Promise.resolve(onRefresh()).catch((error) => {
+          console.error('Conflict refresh failed:', error)
+        })
+      }
     } catch (err) {
       console.error('Submission error:', err)
       setMessage(`Error: ${err.message}`)
@@ -121,7 +130,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
     ? Math.round((batchStats.resolved / batchStats.total) * 100)
     : 0
 
-  if (loading) {
+  if (loading && !conflicts.length) {
     return (
       <div className="text-center py-5">
         <Spinner animation="border" />

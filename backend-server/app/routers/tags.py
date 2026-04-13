@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import and_, or_
 from typing import List
 from .. import models, schemas 
 from ..database import get_db
@@ -41,8 +42,40 @@ def create_tag(tag: schemas.TagCreate, admin_id: int = None, db: Session = Depen
     return db_tag
 
 @router.get("/", response_model=List[schemas.TagCreate])
-def read_tags(skip: int = 0, limit: int = 100000, db: Session = Depends(get_db)):
-    return db.query(models.tag).offset(skip).limit(limit).all()
+def read_tags(
+    skip: int = 0,
+    limit: int = 100000,
+    tagger_id: str = None,
+    only_pending: bool = False,
+    conflicts_only: bool = False,
+    db: Session = Depends(get_db),
+):
+    query = db.query(models.tag)
+
+    if tagger_id:
+        query = query.filter(
+            or_(
+                models.tag.first_tagger_id == tagger_id,
+                models.tag.second_tagger_id == tagger_id,
+            )
+        )
+
+    if only_pending:
+        query = query.filter(models.tag.expert_tag.is_(None))
+
+    if conflicts_only:
+        query = query.filter(
+            and_(
+                models.tag.expert_tag.is_(None),
+                models.tag.first_tagger_id.isnot(None),
+                models.tag.second_tagger_id.isnot(None),
+                models.tag.label_first_tagger.isnot(None),
+                models.tag.label_second_tagger.isnot(None),
+                models.tag.label_first_tagger != models.tag.label_second_tagger,
+            )
+        )
+
+    return query.offset(skip).limit(limit).all()
 
 @router.get("/{tweet_id}", response_model=schemas.TagCreate)
 def read_tag(tweet_id: str, db: Session = Depends(get_db)):
