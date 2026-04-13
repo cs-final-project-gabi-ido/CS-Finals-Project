@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Container, Button, Alert } from 'react-bootstrap'
 import AdminDesign from '../components/admin/AdminDesign'
-import { isConflictForAdminReview } from '../utils/conflictUtils'
 import './AdminPage.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
@@ -20,27 +19,41 @@ export default function AdminPage({ user, onLogout }) {
     navigate('/')
   }
 
+  const handleConflictResolved = (tweetId) => {
+    setConflicts((prev) => prev.filter((conflict) => conflict.tweetId !== tweetId))
+    setBatchStats((prev) => ({
+      ...prev,
+      resolved: Math.min(prev.total, prev.resolved + 1),
+    }))
+  }
+
   const fetchConflicts = async (showLoading = true) => {
     try {
       if (showLoading) {
         setLoading(true)
       }
       setError('')
-      const [tagsRes, tweetsRes, taggersRes] = await Promise.all([
-        fetch(`${API_BASE}/tags/`),
-        fetch(`${API_BASE}/tweets/`),
-        fetch(`${API_BASE}/taggers/`),
-      ])
+      const tagsRes = await fetch(`${API_BASE}/tags/?conflicts_only=true&only_pending=true&limit=${BATCH_LIMIT}`)
 
-      if (!tagsRes.ok || !tweetsRes.ok || !taggersRes.ok) {
+      if (!tagsRes.ok) {
         throw new Error('API request failed')
       }
 
-      const [tags, tweets, taggers] = await Promise.all([
-        tagsRes.json(),
-        tweetsRes.json(),
-        taggersRes.json(),
+      const tags = await tagsRes.json()
+      const tweetIds = [...new Set((tags || []).map((tag) => tag.tweet_id).filter(Boolean))]
+
+      const [tweetsRes, taggersRes] = await Promise.all([
+        tweetIds.length
+          ? fetch(`${API_BASE}/tweets/?tweet_ids=${encodeURIComponent(tweetIds.join(','))}`)
+          : Promise.resolve({ ok: true, json: async () => [] }),
+        fetch(`${API_BASE}/taggers/`),
       ])
+
+      if (!tweetsRes.ok || !taggersRes.ok) {
+        throw new Error('API request failed')
+      }
+
+      const [tweets, taggers] = await Promise.all([tweetsRes.json(), taggersRes.json()])
 
       const tweetMap = new Map(
         (tweets || []).map((t) => [t.tweet_id, t])
@@ -49,23 +62,7 @@ export default function AdminPage({ user, onLogout }) {
         (taggers || []).map((t) => [t.tagger_id, t])
       )
 
-      const allConflicts = (tags || []).filter(isConflictForAdminReview)
-      let conflictBatch = []
-
-      for (let i = 0; i < allConflicts.length; i += BATCH_LIMIT) {
-        const candidateBatch = allConflicts.slice(i, i + BATCH_LIMIT)
-        const hasUnresolved = candidateBatch.some((tag) => !tag.expert_tag)
-        if (hasUnresolved) {
-          conflictBatch = candidateBatch
-          break
-        }
-      }
-
-      const resolvedCount = conflictBatch.filter((tag) => !!tag.expert_tag).length
-      setBatchStats({ total: conflictBatch.length, resolved: resolvedCount })
-
-      const detectedConflicts = conflictBatch
-        .filter((tag) => !tag.expert_tag)
+      const detectedConflicts = (tags || [])
         .map((tag) => {
           const tweet = tweetMap.get(tag.tweet_id) || {}
           const tagger1 = taggerMap.get(tag.first_tagger_id)
@@ -89,6 +86,7 @@ export default function AdminPage({ user, onLogout }) {
           }
         })
 
+      setBatchStats({ total: detectedConflicts.length, resolved: 0 })
       setConflicts(detectedConflicts)
     } catch (err) {
       console.error('Failed to load conflicts', err)
@@ -129,6 +127,7 @@ export default function AdminPage({ user, onLogout }) {
           loading={loading}
           adminId={user?.id}
           batchStats={batchStats}
+          onConflictResolved={handleConflictResolved}
           onRefresh={() => fetchConflicts(false)}
         />
       </Container>

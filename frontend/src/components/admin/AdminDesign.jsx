@@ -1,10 +1,17 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
 import { createExpertReviewLogs } from '../../services/taggerService.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-export default function AdminDesign({ conflicts = [], loading = false, adminId, batchStats = { total: 0, resolved: 0 }, onRefresh }) {
+export default function AdminDesign({
+  conflicts = [],
+  loading = false,
+  adminId,
+  batchStats = { total: 0, resolved: 0 },
+  onRefresh,
+  onConflictResolved,
+}) {
   const [currentIdx, setCurrentIdx] = useState(0)
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
@@ -12,6 +19,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const refreshCounterRef = useRef(0)
 
   // Fetch keywords from API on mount
   useEffect(() => {
@@ -99,15 +107,13 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
       if (!tagRes.ok) {
         throw new Error(`Failed to update tag for tweet ${tweetId}`)
       }
-      
-      setMessage(isUpdate ? 'Decision updated successfully!' : 'Decision submitted successfully!')
 
-      // Auto-advance to next conflict if not at the end
-      if (currentIdx < conflicts.length - 1) {
-        setCurrentIdx((prev) => prev + 1)
+      if (onConflictResolved) {
+        onConflictResolved(tweetId)
       }
 
-      if (onRefresh) {
+      refreshCounterRef.current += 1
+      if (onRefresh && refreshCounterRef.current % 5 === 0) {
         Promise.resolve(onRefresh()).catch((error) => {
           console.error('Conflict refresh failed:', error)
         })
