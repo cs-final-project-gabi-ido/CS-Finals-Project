@@ -101,13 +101,16 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
       }
       
       setMessage(isUpdate ? 'Decision updated successfully!' : 'Decision submitted successfully!')
-      if (onRefresh) {
-        await onRefresh()
-      }
-      
+
       // Auto-advance to next conflict if not at the end
       if (currentIdx < conflicts.length - 1) {
         setCurrentIdx((prev) => prev + 1)
+      }
+
+      if (onRefresh) {
+        Promise.resolve(onRefresh()).catch((error) => {
+          console.error('Conflict refresh failed:', error)
+        })
       }
     } catch (err) {
       console.error('Submission error:', err)
@@ -121,7 +124,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
     ? Math.round((batchStats.resolved / batchStats.total) * 100)
     : 0
 
-  if (loading) {
+  if (loading && !conflicts.length) {
     return (
       <div className="text-center py-5">
         <Spinner animation="border" />
