@@ -1,11 +1,14 @@
 import os
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
+from . import database
 from .routers import taggers, tweets, x_users, tags, keywords, log, banned_taggers
 
 
 app = FastAPI()
+logger = logging.getLogger(__name__)
 
 # CORS Configuration
 # Get allowed origins from environment variable
@@ -42,4 +45,12 @@ app.include_router(banned_taggers.router)
 @app.get("/")
 def root():
     return {"message": "FastAPI + Supabase PostgreSQL ready! backend server for communicating tweets_db"}
+
+
+@app.on_event("startup")
+def on_startup():
+    try:
+        database.ensure_tags_indexes()
+    except Exception as exc:
+        logger.warning("Failed to create tags performance indexes: %s", exc)
 

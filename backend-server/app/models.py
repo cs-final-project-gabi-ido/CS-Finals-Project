@@ -1,4 +1,4 @@
-from sqlalchemy import ARRAY, BigInteger, Column, DateTime, Integer, String, Boolean, Text, JSON, func
+from sqlalchemy import ARRAY, BigInteger, Column, DateTime, Integer, String, Boolean, Text, JSON, Index, and_, func
 from .database import Base
 
 class Tagger(Base):
@@ -48,6 +48,33 @@ class tag(Base):
     keywords_tagger_1 = Column(ARRAY(Text), nullable=True)
     keywords_tagger_2 = Column(ARRAY(Text), nullable=True)
     keywords_expert = Column(ARRAY(Text), nullable=True)
+
+    __table_args__ = (
+        Index(
+            "ix_tags_tagger1_pending",
+            "first_tagger_id",
+            "tweet_id",
+            postgresql_where=expert_tag.is_(None),
+        ),
+        Index(
+            "ix_tags_tagger2_pending",
+            "second_tagger_id",
+            "tweet_id",
+            postgresql_where=expert_tag.is_(None),
+        ),
+        Index(
+            "ix_tags_pending_conflicts",
+            "tweet_id",
+            postgresql_where=and_(
+                expert_tag.is_(None),
+                first_tagger_id.isnot(None),
+                second_tagger_id.isnot(None),
+                label_first_tagger.isnot(None),
+                label_second_tagger.isnot(None),
+                label_first_tagger != label_second_tagger,
+            ),
+        ),
+    )
 
     
 class TagsLog(Base):
