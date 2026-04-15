@@ -9,7 +9,6 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 export default function TaggerPage({ user, onLogout }) {
   const navigate = useNavigate()
   const [tweets, setTweets] = useState([])
-  const [initialIndex, setInitialIndex] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -44,31 +43,7 @@ export default function TaggerPage({ user, onLogout }) {
           availableTweetIds.has(tweet.tweet_id)
         );
 
-        const tagByTweetId = new Map(
-          availableUserTags.map((tag) => [tag.tweet_id, tag])
-        )
-
-        const completedTweets = []
-        const pendingTweets = []
-
-        for (const tweet of userTweets) {
-          const tag = tagByTweetId.get(tweet.tweet_id)
-          const isCompletedByCurrentTagger =
-            (tag?.first_tagger_id === user?.id && !!tag?.label_first_tagger) ||
-            (tag?.second_tagger_id === user?.id && !!tag?.label_second_tagger)
-
-          if (isCompletedByCurrentTagger) {
-            completedTweets.push(tweet)
-          } else {
-            pendingTweets.push(tweet)
-          }
-        }
-
-        const orderedTweets = [...completedTweets, ...pendingTweets]
-        const firstActionableIndex = pendingTweets.length > 0 ? completedTweets.length : 0
-
-        setTweets(orderedTweets)
-        setInitialIndex(firstActionableIndex)
+        setTweets(userTweets)
         setLoading(false)
       } catch (err) {
         console.error('Error fetching tweets:', err)
@@ -125,7 +100,7 @@ export default function TaggerPage({ user, onLogout }) {
         </div>
 
         {/* Design content */}
-        <TaggerDesign tweets={tweets} taggerId={user?.id} initialIndex={initialIndex} />
+        <TaggerDesign tweets={tweets} taggerId={user?.id} />
       </Container>
     </div>
   )

@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Card, Button, Form, Row, Col } from 'react-bootstrap'
 import { createTagLog } from '../../services/taggerService.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-export default function TaggerDesign({ tweets = [], taggerId, initialIndex = 0 }) {
+export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [tagsByTweet, setTagsByTweet] = useState({})
   const [currentTag, setCurrentTag] = useState(null)
@@ -23,7 +23,20 @@ export default function TaggerDesign({ tweets = [], taggerId, initialIndex = 0 }
     return false
   }
 
-  const orderedTweets = tweets
+  const orderedTweets = useMemo(() => {
+    const completed = []
+    const pending = []
+
+    for (const tweet of tweets) {
+      if (isTweetCompletedByTagger(tweet)) {
+        completed.push(tweet)
+      } else {
+        pending.push(tweet)
+      }
+    }
+
+    return [...completed, ...pending]
+  }, [tweets, tagsByTweet, taggerId])
 
   const refreshTags = async () => {
     try {
@@ -74,15 +87,11 @@ export default function TaggerDesign({ tweets = [], taggerId, initialIndex = 0 }
     }
 
     if (!initialPositionedRef.current) {
-      const boundedIndex = Math.max(0, Math.min(initialIndex, orderedTweets.length - 1))
-      setCurrentIndex(boundedIndex)
+      const firstPendingIndex = orderedTweets.findIndex((tweet) => !isTweetCompletedByTagger(tweet))
+      setCurrentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0)
       initialPositionedRef.current = true
     }
-  }, [orderedTweets, initialIndex])
-
-  useEffect(() => {
-    initialPositionedRef.current = false
-  }, [taggerId, tweets.length, initialIndex])
+  }, [orderedTweets])
 
   useEffect(() => {
     if (!current) {
