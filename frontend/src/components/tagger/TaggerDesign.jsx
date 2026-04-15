@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Card, Button, Form, Row, Col } from 'react-bootstrap'
 import { createTagLog } from '../../services/taggerService.js'
 
@@ -13,6 +13,30 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const initialPositionedRef = useRef(false)
+
+  const isTweetCompletedByTagger = (tweet) => {
+    const tagData = tagsByTweet[tweet.tweet_id]
+    if (!tagData) return false
+    if (tagData.first_tagger_id === taggerId) return !!tagData.label_first_tagger
+    if (tagData.second_tagger_id === taggerId) return !!tagData.label_second_tagger
+    return false
+  }
+
+  const orderedTweets = useMemo(() => {
+    const completed = []
+    const pending = []
+
+    for (const tweet of tweets) {
+      if (isTweetCompletedByTagger(tweet)) {
+        completed.push(tweet)
+      } else {
+        pending.push(tweet)
+      }
+    }
+
+    return [...completed, ...pending]
+  }, [tweets, tagsByTweet, taggerId])
 
   const refreshTags = async () => {
     try {
@@ -53,7 +77,21 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     fetchKeywords()
   }, [])
 
-  const current = tweets[currentIndex]
+  const current = orderedTweets[currentIndex]
+
+  useEffect(() => {
+    if (!orderedTweets.length) {
+      setCurrentIndex(0)
+      initialPositionedRef.current = false
+      return
+    }
+
+    if (!initialPositionedRef.current) {
+      const firstPendingIndex = orderedTweets.findIndex((tweet) => !isTweetCompletedByTagger(tweet))
+      setCurrentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0)
+      initialPositionedRef.current = true
+    }
+  }, [orderedTweets])
 
   useEffect(() => {
     if (!current) {
@@ -189,7 +227,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
 
       // Auto-advance to next tweet if not at the end
       setTimeout(() => {
-        if (currentIndex < tweets.length - 1) {
+        if (currentIndex < orderedTweets.length - 1) {
           setCurrentIndex((prev) => prev + 1)
         }
       }, 500)
@@ -202,7 +240,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   }
 
   const nextTweet = () => {
-    if (currentIndex < tweets.length - 1) {
+    if (currentIndex < orderedTweets.length - 1) {
       setCurrentIndex(currentIndex + 1)
     }
   }
@@ -213,17 +251,11 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     }
   }
 
-  const completedCount = tweets.filter((tweet) => {
-    const tagData = tagsByTweet[tweet.tweet_id]
-    if (!tagData) return false
-    if (tagData.first_tagger_id === taggerId) return !!tagData.label_first_tagger
-    if (tagData.second_tagger_id === taggerId) return !!tagData.label_second_tagger
-    return false
-  }).length
+  const completedCount = orderedTweets.filter((tweet) => isTweetCompletedByTagger(tweet)).length
 
-  const progress = tweets.length ? Math.round((completedCount / tweets.length) * 100) : 0
+  const progress = orderedTweets.length ? Math.round((completedCount / orderedTweets.length) * 100) : 0
 
-  if (!tweets.length) {
+  if (!orderedTweets.length) {
     return (
       <Card className="shadow-sm">
         <Card.Body className="text-center py-5">
@@ -251,10 +283,10 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         <Card className="shadow-sm">
           <Card.Body className="text-center py-5">
             <h4>✓ Batch Complete!</h4>
-            <p className="text-muted mb-3">You have successfully tagged all {tweets.length} tweets in your batch.</p>
+            <p className="text-muted mb-3">You have successfully tagged all {orderedTweets.length} tweets in your batch.</p>
           </Card.Body>
         </Card>
-      ) : currentIndex < tweets.length ? (
+      ) : currentIndex < orderedTweets.length ? (
         <Row>
           <Col lg={8}>
             <Card className="mb-4 shadow-sm">
@@ -357,7 +389,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                   </Button>
                   <div className="d-flex justify-content-between">
                     <Button variant="outline-secondary" onClick={prevTweet} disabled={currentIndex === 0}>Previous</Button>
-                    <Button variant="outline-secondary" onClick={nextTweet} disabled={currentIndex === tweets.length - 1}>Next</Button>
+                    <Button variant="outline-secondary" onClick={nextTweet} disabled={currentIndex === orderedTweets.length - 1}>Next</Button>
                   </div>
                 </div>
               </Card.Body>
@@ -368,7 +400,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         <Card className="shadow-sm">
           <Card.Body className="text-center py-5">
             <h4>✓ Batch Complete!</h4>
-            <p className="text-muted">You have finished your batch of {tweets.length} tweets.</p>
+            <p className="text-muted">You have finished your batch of {orderedTweets.length} tweets.</p>
           </Card.Body>
         </Card>
       )}

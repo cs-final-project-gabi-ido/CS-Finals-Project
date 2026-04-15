@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Card, Button, Badge, Row, Col, Form, Alert, Spinner } from 'react-bootstrap'
 import { createExpertReviewLogs } from '../../services/taggerService.js'
 
@@ -12,6 +12,7 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const initialPositionedRef = useRef(false)
 
   // Fetch keywords from API on mount
   useEffect(() => {
@@ -46,6 +47,20 @@ export default function AdminDesign({ conflicts = [], loading = false, adminId, 
       setCurrentIdx(Math.max(0, conflicts.length - 1))
     }
   }, [conflicts.length, currentIdx])
+
+  useEffect(() => {
+    if (!conflicts.length) {
+      setCurrentIdx(0)
+      initialPositionedRef.current = false
+      return
+    }
+
+    if (!initialPositionedRef.current) {
+      const firstActionableIndex = conflicts.findIndex((conflict) => !conflict?.resolved)
+      setCurrentIdx(firstActionableIndex >= 0 ? firstActionableIndex : 0)
+      initialPositionedRef.current = true
+    }
+  }, [conflicts])
 
   const toggleKeyword = (wordId) => {
     setCurrentKeywords((prev) => (prev.includes(wordId) ? prev.filter((id) => id !== wordId) : [...prev, wordId]))
