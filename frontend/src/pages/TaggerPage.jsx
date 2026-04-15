@@ -9,7 +9,6 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 export default function TaggerPage({ user, onLogout }) {
   const navigate = useNavigate()
   const [tweets, setTweets] = useState([])
-  const [initialIndex, setInitialIndex] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -30,16 +29,12 @@ export default function TaggerPage({ user, onLogout }) {
         const allTweets = await tweetsRes.json()
         const allTags = await tagsRes.json()
 
-        const taggerId = user?.id
-
         const availableUserTags = allTags.filter((tag) => {
           return (
-            ((tag.first_tagger_id === taggerId) || (tag.second_tagger_id === taggerId)) &&
+            ((tag.first_tagger_id === user?.id) || (tag.second_tagger_id === user?.id)) &&
             !tag.expert_tag
-          )
+          );
         });
-
-        const userTagMap = new Map(availableUserTags.map((tag) => [tag.tweet_id, tag]))
         const availableTweetIds = new Set(
           availableUserTags.map((tag) => tag.tweet_id)
         );
@@ -48,27 +43,7 @@ export default function TaggerPage({ user, onLogout }) {
           availableTweetIds.has(tweet.tweet_id)
         );
 
-        const completedTweets = []
-        const pendingTweets = []
-
-        for (const tweet of userTweets) {
-          const tag = userTagMap.get(tweet.tweet_id)
-          const completed =
-            (tag?.first_tagger_id === taggerId && !!tag?.label_first_tagger) ||
-            (tag?.second_tagger_id === taggerId && !!tag?.label_second_tagger)
-
-          if (completed) {
-            completedTweets.push(tweet)
-          } else {
-            pendingTweets.push(tweet)
-          }
-        }
-
-        const orderedTweets = [...completedTweets, ...pendingTweets]
-        const firstActionableIndex = pendingTweets.length ? completedTweets.length : 0
-
-        setTweets(orderedTweets)
-        setInitialIndex(firstActionableIndex)
+        setTweets(userTweets)
         setLoading(false)
       } catch (err) {
         console.error('Error fetching tweets:', err)
@@ -125,7 +100,7 @@ export default function TaggerPage({ user, onLogout }) {
         </div>
 
         {/* Design content */}
-        <TaggerDesign tweets={tweets} taggerId={user?.id} initialIndex={initialIndex} />
+        <TaggerDesign tweets={tweets} taggerId={user?.id} />
       </Container>
     </div>
   )
