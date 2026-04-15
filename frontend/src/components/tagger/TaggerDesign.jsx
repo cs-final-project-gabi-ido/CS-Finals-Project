@@ -7,13 +7,14 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [tagsByTweet, setTagsByTweet] = useState({})
+  const [tagsLoaded, setTagsLoaded] = useState(false)
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const initialPositionedRef = useRef(false)
+  const [initialPositioned, setInitialPositioned] = useState(false)
 
   const isTweetCompletedByTagger = (tweet) => {
     const tagData = tagsByTweet[tweet.tweet_id]
@@ -50,6 +51,8 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setTagsByTweet(mapped)
     } catch (err) {
       console.error('Error fetching tags:', err)
+    } finally {
+      setTagsLoaded(true)
     }
   }
 
@@ -80,18 +83,20 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   const current = orderedTweets[currentIndex]
 
   useEffect(() => {
+    if (!tagsLoaded) return;
+
     if (!orderedTweets.length) {
       setCurrentIndex(0)
-      initialPositionedRef.current = false
+      setInitialPositioned(false)
       return
     }
 
-    if (!initialPositionedRef.current) {
+    if (!initialPositioned) {
       const firstPendingIndex = orderedTweets.findIndex((tweet) => !isTweetCompletedByTagger(tweet))
       setCurrentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0)
-      initialPositionedRef.current = true
+      setInitialPositioned(true)
     }
-  }, [orderedTweets])
+  }, [orderedTweets, tagsLoaded, initialPositioned])
 
   useEffect(() => {
     if (!current) {
