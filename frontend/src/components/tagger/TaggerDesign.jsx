@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Card, Button, Form, Row, Col } from 'react-bootstrap'
 import { createTagLog } from '../../services/taggerService.js'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
-export default function TaggerDesign({ tweets = [], taggerId }) {
+export default function TaggerDesign({ tweets = [], taggerId, initialIndex = 0 }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [tagsByTweet, setTagsByTweet] = useState({})
   const [tagsLoaded, setTagsLoaded] = useState(false)
@@ -16,28 +16,17 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const initialPositionedRef = useRef(false)
 
+  const sameTagger = (value) => value === taggerId
+
   const isTweetCompletedByTagger = (tweet) => {
     const tagData = tagsByTweet[tweet.tweet_id]
     if (!tagData) return false
-    if (tagData.first_tagger_id === taggerId) return !!tagData.label_first_tagger
-    if (tagData.second_tagger_id === taggerId) return !!tagData.label_second_tagger
+    if (sameTagger(tagData.first_tagger_id)) return !!tagData.label_first_tagger
+    if (sameTagger(tagData.second_tagger_id)) return !!tagData.label_second_tagger
     return false
   }
 
-  const orderedTweets = useMemo(() => {
-    const completed = []
-    const pending = []
-
-    for (const tweet of tweets) {
-      if (isTweetCompletedByTagger(tweet)) {
-        completed.push(tweet)
-      } else {
-        pending.push(tweet)
-      }
-    }
-
-    return [...completed, ...pending]
-  }, [tweets, tagsByTweet, taggerId])
+  const orderedTweets = tweets
 
   const refreshTags = async () => {
     setTagsLoaded(false)
@@ -86,10 +75,6 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   const current = orderedTweets[currentIndex]
 
   useEffect(() => {
-    if (!tagsLoaded) {
-      return
-    }
-
     if (!orderedTweets.length) {
       setCurrentIndex(0)
       initialPositionedRef.current = false
@@ -97,15 +82,15 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     }
 
     if (!initialPositionedRef.current) {
-      const firstPendingIndex = orderedTweets.findIndex((tweet) => !isTweetCompletedByTagger(tweet))
-      setCurrentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0)
+      const bounded = Math.max(0, Math.min(initialIndex, orderedTweets.length - 1))
+      setCurrentIndex(bounded)
       initialPositionedRef.current = true
     }
-  }, [orderedTweets, tagsLoaded])
+  }, [orderedTweets, initialIndex])
 
   useEffect(() => {
     initialPositionedRef.current = false
-  }, [taggerId, tweets.length])
+  }, [taggerId, tweets.length, initialIndex])
 
   useEffect(() => {
     if (!current) {
@@ -115,8 +100,8 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
     }
 
     const tagData = tagsByTweet[current.tweet_id]
-    const isFirst = tagData?.first_tagger_id === taggerId
-    const isSecond = tagData?.second_tagger_id === taggerId
+    const isFirst = sameTagger(tagData?.first_tagger_id)
+    const isSecond = sameTagger(tagData?.second_tagger_id)
 
     if (isFirst) {
       setCurrentTag(tagData?.label_first_tagger || null)
@@ -384,8 +369,8 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                 <div className="d-grid gap-2 mt-3">
                   <Button
                     variant={
-                      (tagsByTweet[current?.tweet_id]?.first_tagger_id === taggerId && tagsByTweet[current?.tweet_id]?.label_first_tagger) ||
-                      (tagsByTweet[current?.tweet_id]?.second_tagger_id === taggerId && tagsByTweet[current?.tweet_id]?.label_second_tagger)
+                      (sameTagger(tagsByTweet[current?.tweet_id]?.first_tagger_id) && tagsByTweet[current?.tweet_id]?.label_first_tagger) ||
+                      (sameTagger(tagsByTweet[current?.tweet_id]?.second_tagger_id) && tagsByTweet[current?.tweet_id]?.label_second_tagger)
                         ? 'info'
                         : 'primary'
                     }
@@ -395,8 +380,8 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
                     {isSubmitting
                       ? 'Submitting...'
                       : (
-                        (tagsByTweet[current?.tweet_id]?.first_tagger_id === taggerId && tagsByTweet[current?.tweet_id]?.label_first_tagger) ||
-                        (tagsByTweet[current?.tweet_id]?.second_tagger_id === taggerId && tagsByTweet[current?.tweet_id]?.label_second_tagger)
+                        (sameTagger(tagsByTweet[current?.tweet_id]?.first_tagger_id) && tagsByTweet[current?.tweet_id]?.label_first_tagger) ||
+                        (sameTagger(tagsByTweet[current?.tweet_id]?.second_tagger_id) && tagsByTweet[current?.tweet_id]?.label_second_tagger)
                       )
                         ? 'Update'
                         : 'Submit'}
