@@ -7,6 +7,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 export default function TaggerDesign({ tweets = [], taggerId }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [tagsByTweet, setTagsByTweet] = useState({})
+  const [tagsLoaded, setTagsLoaded] = useState(false)
   const [currentTag, setCurrentTag] = useState(null)
   const [currentKeywords, setCurrentKeywords] = useState([])
   const [message, setMessage] = useState('')
@@ -39,9 +40,12 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   }, [tweets, tagsByTweet, taggerId])
 
   const refreshTags = async () => {
+    setTagsLoaded(false)
     try {
       const res = await fetch(`${API_BASE}/tags/`)
-      if (!res.ok) return
+      if (!res.ok) {
+        return
+      }
       const data = await res.json()
       const mapped = {}
       for (const tag of data || []) {
@@ -50,12 +54,14 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setTagsByTweet(mapped)
     } catch (err) {
       console.error('Error fetching tags:', err)
+    } finally {
+      setTagsLoaded(true)
     }
   }
 
   useEffect(() => {
     refreshTags()
-  }, [])
+  }, [taggerId])
 
   // Fetch keywords from API on mount
   useEffect(() => {
@@ -80,6 +86,10 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
   const current = orderedTweets[currentIndex]
 
   useEffect(() => {
+    if (!tagsLoaded) {
+      return
+    }
+
     if (!orderedTweets.length) {
       setCurrentIndex(0)
       initialPositionedRef.current = false
@@ -91,7 +101,11 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setCurrentIndex(firstPendingIndex >= 0 ? firstPendingIndex : 0)
       initialPositionedRef.current = true
     }
-  }, [orderedTweets])
+  }, [orderedTweets, tagsLoaded])
+
+  useEffect(() => {
+    initialPositionedRef.current = false
+  }, [taggerId, tweets.length])
 
   useEffect(() => {
     if (!current) {
