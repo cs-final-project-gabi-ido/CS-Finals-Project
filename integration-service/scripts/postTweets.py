@@ -71,5 +71,9 @@ def post_tweets_from_apify(dataset_id = "kMLwydfcLM3UGkrjx"):
 
 
 if __name__ == "__main__":
-    post_tweets_from_apify()
+    negative_dataset_id = "your_negative_dataset_id"
+    positive_dataset_id = "your_positive_dataset_id"
+    # You can call the function with either dataset ID or both
+    post_tweets_from_apify(negative_dataset_id)
+    post_tweets_from_apify(positive_dataset_id)
 

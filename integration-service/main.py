@@ -9,3 +9,6 @@ def main():
     repository = postgreSQL_api_repository(POSTGRESQL_API_URL)
     tweets_integration = inject_tweets(source, repository, filters=[])
     results = tweets_integration.inject_tweets()
+    # assign_service = assignments_service(repository)
+    # assign_service.assign_tweets_to_users(filters=[Amount_Filter(10), Banned_Taggers_Filter("", "")])
+    

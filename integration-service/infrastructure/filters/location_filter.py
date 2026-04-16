@@ -1,7 +1,7 @@
 from ...interfaces import TweetsFilter
 from ...domain.tweet import TweetPost
 
-class location_filter(TweetsFilter):
+class LocationFilter(TweetsFilter):
     def __init__(self, locations: list[str] = []):
         self.locations = locations
 

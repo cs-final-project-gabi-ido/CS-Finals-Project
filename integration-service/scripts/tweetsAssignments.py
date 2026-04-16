@@ -19,6 +19,8 @@ def get_unassigned_tweets(tweets, tags):
   return tweets_dont_appear_in_tags
     
 def get_taggers_devision(taggers, tweets_for_division):
+#   regulaized_taggers = set()
+#   regular_taggers = [t for t in taggers if t not in regulaized_taggers]
   tweets_number = len(tweets_for_division) * 2
   taggers_number = len(taggers)
   tweets_per_tagger_number = tweets_number // taggers_number
@@ -243,9 +245,11 @@ def assign_tweets():
   tags = fetch_tags()
   tweets = fetch_tweets()
   taggers = fetch_taggers()
-  tweets_dont_appear_in_tags = get_unassigned_tweets(tweets, tags)
+  tweets_dont_appear_in_tags_unfiltered = get_unassigned_tweets(tweets, tags)
+  tweets_dont_appear_in_tags = tweets_dont_appear_in_tags_unfiltered[:225]
   regular_taggers = fetch_regular_taggers(taggers)
   taggers_devision_dic = get_taggers_devision(regular_taggers, tweets_dont_appear_in_tags)
+  print(taggers_devision_dic)
   tweets_with_words, other_tweets = tweets_contain_keywords(["islam", "Muslim", "sharia"], tweets_dont_appear_in_tags)
   assignments = tweets_devision(tweets_with_words, other_tweets, regular_taggers, taggers_devision_dic)
 
