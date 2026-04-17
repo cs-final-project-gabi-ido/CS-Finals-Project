@@ -19,6 +19,7 @@ export default function AdminDesign({
   const [keywords, setKeywords] = useState([])
   const [loadingKeywords, setLoadingKeywords] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const initialPositionedRef = useRef(false)
   const refreshCounterRef = useRef(0)
 
   // Fetch keywords from API on mount
@@ -54,6 +55,20 @@ export default function AdminDesign({
       setCurrentIdx(Math.max(0, conflicts.length - 1))
     }
   }, [conflicts.length, currentIdx])
+
+  useEffect(() => {
+    if (!conflicts.length) {
+      setCurrentIdx(0)
+      initialPositionedRef.current = false
+      return
+    }
+
+    if (!initialPositionedRef.current) {
+      const firstActionableIndex = conflicts.findIndex((conflict) => !conflict?.resolved)
+      setCurrentIdx(firstActionableIndex >= 0 ? firstActionableIndex : 0)
+      initialPositionedRef.current = true
+    }
+  }, [conflicts])
 
   const toggleKeyword = (wordId) => {
     setCurrentKeywords((prev) => (prev.includes(wordId) ? prev.filter((id) => id !== wordId) : [...prev, wordId]))
