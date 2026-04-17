@@ -235,11 +235,9 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
       setMessage(isUpdate ? 'Tag updated successfully!' : 'Tag submitted successfully!')
 
       // Auto-advance to next tweet if not at the end
-      setTimeout(() => {
-        if (currentIndex < orderedTweets.length - 1) {
-          setCurrentIndex((prev) => prev + 1)
-        }
-      }, 500)
+      if (currentIndex < orderedTweets.length - 1) {
+        setCurrentIndex((prev) => prev + 1)
+      }
     } catch (err) {
       console.error('Submission error:', err)
       setMessage(`Error: ${err.message}`)
