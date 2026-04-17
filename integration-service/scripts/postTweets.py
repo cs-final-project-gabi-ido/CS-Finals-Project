@@ -20,11 +20,12 @@ class TweetPost:
     tweet_raw_jaon: str
 
 def map_tweet(obj):
+    author = obj.get("author", {})
     return TweetPost(
         tweet_id=obj["id"],
         tweet_url=obj.get("url", ""),
-        tweet_author_id=obj["author"]["id"],
-        tweet_author_name=obj["author"]["userName"],
+        tweet_author_id=author.get("id") or "0",
+        tweet_author_name=author.get("userName") or "unknown",
         tweet_content=obj["fullText"],
         tweet_raw_jaon=json.dumps(obj)
     )
@@ -60,13 +61,43 @@ def remove_uploaded_tweets(new_tweets):
 def convert_data_to_tweet_posts(tweets):
     return [map_tweet(tweet) for tweet in tweets]
 
+keywords = [
+    # general
+    "uk", "u.k", "united kingdom", "britain", "great britain", "gb", "g.b",
+
+    # countries in the UK
+    "england", "scotland", "wales", "northern ireland",
+
+    # major cities
+    "london", "manchester", "birmingham", "liverpool", "leeds",
+    "glasgow", "edinburgh", "bristol", "sheffield", "cardiff",
+    "belfast", "nottingham", "leicester", "coventry",
+
+    # demonyms / slang
+    "british", "english", "scottish", "welsh",
+    "londoner", "brit",
+
+    # abbreviations / variations
+    "eng", "scot", "wales uk", "uk 🇬🇧", "🇬🇧"
+]
 # --------- MAIN FUNCTION ---------
 # This function post tweets to the tweets API
 def post_tweets_from_apify(dataset_id):
-    data = fetch_apify_dataset(dataset_id) 
-    tweets = convert_data_to_tweet_posts(data)
+    apify_data = fetch_apify_dataset(dataset_id) 
+
+    print(f"Total tweets fetched from Apify: {len(apify_data)}")
+    print("would you like to filter the tweets by location keywords related to the UK? (y/n)")
+    filter_choice = input().lower()
+    if filter_choice == "y":
+        filtered_data = [
+            tweet for tweet in apify_data
+            if any(keyword in tweet.get("author", {}).get("location", "").lower()
+                for keyword in keywords)
+        ]
+    else:
+        filtered_data = apify_data
+    tweets = convert_data_to_tweet_posts(filtered_data)
     new_tweets = remove_uploaded_tweets(tweets) # Replace with your actual dataset ID
-    print(f"Total tweets fetched from Apify: {len(tweets)}")
     print(f"Total new tweets to post: {len(new_tweets)}")
     selection = input("Press Enter to continue with posting the unique tweets to the database...")
     if selection == "":
@@ -75,6 +106,6 @@ def post_tweets_from_apify(dataset_id):
 
 if __name__ == "__main__":
     print("Fetching tweets from Apify dataset and posting to the database...")
-    dataset_id = input("enter dataset id")
+    dataset_id = input("enter dataset id: ")
     post_tweets_from_apify(dataset_id)
 
