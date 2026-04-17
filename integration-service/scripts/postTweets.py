@@ -62,18 +62,19 @@ def convert_data_to_tweet_posts(tweets):
 
 # --------- MAIN FUNCTION ---------
 # This function post tweets to the tweets API
-def post_tweets_from_apify(dataset_id = "kMLwydfcLM3UGkrjx"):
+def post_tweets_from_apify(dataset_id):
     data = fetch_apify_dataset(dataset_id) 
     tweets = convert_data_to_tweet_posts(data)
     new_tweets = remove_uploaded_tweets(tweets) # Replace with your actual dataset ID
-    post_tweets(new_tweets)
-
+    print(f"Total tweets fetched from Apify: {len(tweets)}")
+    print(f"Total new tweets to post: {len(new_tweets)}")
+    selection = input("Press Enter to continue with posting the unique tweets to the database...")
+    if selection == "":
+        post_tweets(new_tweets)
 
 
 if __name__ == "__main__":
-    negative_dataset_id = "your_negative_dataset_id"
-    positive_dataset_id = "your_positive_dataset_id"
-    # You can call the function with either dataset ID or both
-    post_tweets_from_apify(negative_dataset_id)
-    post_tweets_from_apify(positive_dataset_id)
+    print("Fetching tweets from Apify dataset and posting to the database...")
+    dataset_id = input("enter dataset id")
+    post_tweets_from_apify(dataset_id)
 

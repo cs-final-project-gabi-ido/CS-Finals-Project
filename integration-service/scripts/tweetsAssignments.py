@@ -1,5 +1,9 @@
 import requests
 from DButills import fetch_tags, fetch_tweets, fetch_taggers, fetch_regular_taggers
+import heapq
+from typing import List, Dict, Tuple, Any
+from collections import Counter
+
 
 # --------- CONFIG ---------
 URL = "https://cs-finals-project-production.up.railway.app/"
@@ -55,10 +59,6 @@ def tweets_contain_keywords(words, tweets):
 
     other_tweets = [t for t in tweets if t not in tweets_with_words]
     return tweets_with_words, other_tweets
-
-import heapq
-from typing import List, Dict, Tuple, Any
-
 
 def tweets_devision(
     tweets_with_words: List[Dict[str, Any]],
@@ -130,36 +130,24 @@ def tweets_devision(
 
     return assignments
  
-import requests
 
 
 def post_assignments_to_tags(assignments):
-   
-
     url = f"{URL}/tags/"
     results = []
-
-    for a in assignments:
-        payload = {
+    payload = [{
             "tweet_id": a["tweet_id"],
             "first_tagger_id": a["first_tagger_id"],
             "second_tagger_id": a["second_tagger_id"],
             "label_first_tagger": None,
             "label_second_tagger": None,
             "expert_tag": None
-        }
-
-        try:
-            res = requests.post(url, json=payload, timeout=15)
+        } for a in assignments]
+    try:
+            res = requests.post(f"{URL}/tags/assign-bulk", json=payload, timeout=15)
             res.raise_for_status()
 
-            results.append({
-                "tweet_id": a["tweet_id"],
-                "status": "success",
-                "response": res.json() if res.text else None
-            })
-
-        except requests.RequestException as e:
+    except requests.RequestException as e:
             results.append({
                 "tweet_id": a.get("tweet_id"),
                 "status": "failed",
@@ -167,9 +155,8 @@ def post_assignments_to_tags(assignments):
                 "response_text": getattr(res, "text", None) if "res" in locals() else None
             })
 
-    return results
+    
 
-from collections import Counter
 
 def analyze_assignments(assignments):
     # 1) בדיקה כמה ציוצים יש וכמה ייחודיים
@@ -246,10 +233,17 @@ def assign_tweets():
     tweets = fetch_tweets()
     taggers = fetch_taggers()
     unassigned_tweets = get_unassigned_tweets(tweets, tags)
-    
+    ##### tweets filter #####
     print (f"Total tweets: {len(tweets)}")
     print (f"Unassigned tweets: {len(unassigned_tweets)}")
+    print("choose amount of tweets for division...")
+    amount_for_division = int(input("amount: "))
+    while amount_for_division > len(unassigned_tweets) or amount_for_division <= 0:
+        print("Invalid amount. Please enter a number between 1 and", len(unassigned_tweets))
+        amount_for_division = int(input("amount: "))    
+    tweets_for_division = unassigned_tweets[:amount_for_division]  
 
+    ##### taggers filter #####
     chosen_taggers = []
     print("choose taggers for division...")
     for tagger in taggers:
@@ -261,23 +255,30 @@ def assign_tweets():
     for tagger in chosen_taggers:
         print(f" - {tagger['tagger_name'][::-1]}")   
     
-    taggers_devision_dic = get_taggers_devision(chosen_taggers, unassigned_tweets)
-
+    ##### execute devision #####
+    taggers_devision_dic = get_taggers_devision(chosen_taggers, tweets_for_division)
     print(taggers_devision_dic)
-#   tweets_with_words, other_tweets = tweets_contain_keywords(["islam", "Muslim", "sharia"], unassigned_tweets)
-#   assignments = tweets_devision(tweets_with_words, other_tweets, regular_taggers, taggers_devision_dic)
 
-#   taggers_dict = {}
-#   for assignment in assignments:
-#     taggers_dict[assignment["first_tagger_id"]] = taggers_dict.get(assignment["first_tagger_id"], 0) + 1
-#     taggers_dict[assignment["second_tagger_id"]] = taggers_dict.get(assignment["second_tagger_id"], 0) + 1
-  
-#   analyze_assignments(assignments)
 
-#   results = post_assignments_to_tags(assignments)
-#   print("\n========== POST RESULTS ==========")
-#   print(results)
+    ##### assign taggers #####
+    tweets_with_words, other_tweets = tweets_contain_keywords(["islam", "Muslim", "sharia"], unassigned_tweets)
+    assignments = tweets_devision(tweets_with_words, other_tweets, chosen_taggers, taggers_devision_dic)
 
+    taggers_dict = {}
+    for assignment in assignments:
+        taggers_dict[assignment["first_tagger_id"]] = taggers_dict.get(assignment["first_tagger_id"], 0) + 1
+        taggers_dict[assignment["second_tagger_id"]] = taggers_dict.get(assignment["second_tagger_id"], 0) + 1
+    
+    analyze_assignments(assignments)
+
+
+    print("would you like to post the assignments to the DB? (y/n)")
+    if input() == "y":
+        results = post_assignments_to_tags(assignments)
+        print("\n========== POST RESULTS ==========")
+        print(results)
+    else:
+        print("Aborting assignment.")
 
 if __name__ == "__main__":  
     assign_tweets()
