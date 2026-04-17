@@ -41,7 +41,14 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
 
   const refreshTags = async () => {
     try {
-      const res = await fetch(`${API_BASE}/tags/`)
+      const savedUser = localStorage.getItem('user')
+      const localUser = savedUser ? JSON.parse(savedUser) : null
+      const effectiveTaggerId = taggerId || localUser?.id
+      if (!effectiveTaggerId) return
+
+      const res = await fetch(
+        `${API_BASE}/tags/?tagger_id=${encodeURIComponent(effectiveTaggerId)}&only_pending=true&limit=100000`
+      )
       if (!res.ok) return
       const data = await res.json()
       const mapped = {}
@@ -58,7 +65,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
 
   useEffect(() => {
     refreshTags()
-  }, [])
+  }, [taggerId])
 
   // Fetch keywords from API on mount
   useEffect(() => {
@@ -174,12 +181,7 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         return keyword?.word_text || ''
       }).filter(text => text)
 
-      // Fetch current tag state to determine which tagger slot to fill
-      const tagRes = await fetch(`${API_BASE}/tags/${tweetId}`)
-      let tagData = null
-      if (tagRes.ok) {
-        tagData = await tagRes.json()
-      }
+      const tagData = tagsByTweet[tweetId] || null
 
       // Determine if this is first or second tagger
       // If current tagger already tagged this tweet, update their existing slot
@@ -211,7 +213,9 @@ export default function TaggerDesign({ tweets = [], taggerId }) {
         label: currentTag,
         keywords: keywordTextsToSave,
       }
-      await createTagLog(tagLogData)
+      createTagLog(tagLogData).catch((error) => {
+        console.error('Tag log write failed:', error)
+      })
 
       const method = tagData ? 'PUT' : 'POST'
       const tagUrl = tagData ? `${API_BASE}/tags/${tweetId}` : `${API_BASE}/tags/`
