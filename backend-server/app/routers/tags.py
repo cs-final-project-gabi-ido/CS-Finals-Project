@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import and_, or_
 from typing import List
 from .. import models, schemas 
 from ..database import get_db
@@ -40,9 +41,71 @@ def create_tag(tag: schemas.TagCreate, admin_id: int = None, db: Session = Depen
     db.refresh(db_tag)
     return db_tag
 
+@router.post("/assign-bulk", status_code=status.HTTP_201_CREATED)
+def assign_tags_bulk(assignments: List[schemas.TagBase], db: Session = Depends(get_db)):
+    tweet_ids = [a.tweet_id for a in assignments]
+    
+    existing_tags = db.query(models.tag.tweet_id).filter(models.tag.tweet_id.in_(tweet_ids)).all()
+    if existing_tags:
+        already_present = [t.tweet_id for t in existing_tags]
+        raise HTTPException(
+            status_code=400, 
+            detail=f"The following tweets are already in the system: {already_present}"
+        )
+
+    db_tags = []
+    for ass in assignments:
+        tag_data = ass.model_dump(exclude_unset=True)
+        new_tag = models.tag(**tag_data)
+        db_tags.append(new_tag)
+
+    try:
+        db.add_all(db_tags)
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=500, 
+            detail=f"An error occurred during bulk assignment: {str(e)}"
+        )
+
+    return {"status": "success", "assigned_count": len(db_tags)}
+
 @router.get("/", response_model=List[schemas.TagCreate])
-def read_tags(skip: int = 0, limit: int = 100000, db: Session = Depends(get_db)):
-    return db.query(models.tag).offset(skip).limit(limit).all()
+def read_tags(
+    skip: int = 0,
+    limit: int = 100000,
+    tagger_id: str = None,
+    only_pending: bool = False,
+    conflicts_only: bool = False,
+    db: Session = Depends(get_db),
+):
+    query = db.query(models.tag)
+
+    if tagger_id:
+        query = query.filter(
+            or_(
+                models.tag.first_tagger_id == tagger_id,
+                models.tag.second_tagger_id == tagger_id,
+            )
+        )
+
+    if only_pending:
+        query = query.filter(models.tag.expert_tag.is_(None))
+
+    if conflicts_only:
+        query = query.filter(
+            and_(
+                models.tag.expert_tag.is_(None),
+                models.tag.first_tagger_id.isnot(None),
+                models.tag.second_tagger_id.isnot(None),
+                models.tag.label_first_tagger.isnot(None),
+                models.tag.label_second_tagger.isnot(None),
+                models.tag.label_first_tagger != models.tag.label_second_tagger,
+            )
+        )
+
+    return query.offset(skip).limit(limit).all()
 
 @router.get("/{tweet_id}", response_model=schemas.TagCreate)
 def read_tag(tweet_id: str, db: Session = Depends(get_db)):

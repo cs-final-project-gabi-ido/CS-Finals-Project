@@ -242,27 +242,42 @@ def analyze_assignments(assignments):
 
 
 def assign_tweets():
-  tags = fetch_tags()
-  tweets = fetch_tweets()
-  taggers = fetch_taggers()
-  tweets_dont_appear_in_tags_unfiltered = get_unassigned_tweets(tweets, tags)
-  tweets_dont_appear_in_tags = tweets_dont_appear_in_tags_unfiltered[:225]
-  regular_taggers = fetch_regular_taggers(taggers)
-  taggers_devision_dic = get_taggers_devision(regular_taggers, tweets_dont_appear_in_tags)
-  print(taggers_devision_dic)
-  tweets_with_words, other_tweets = tweets_contain_keywords(["islam", "Muslim", "sharia"], tweets_dont_appear_in_tags)
-  assignments = tweets_devision(tweets_with_words, other_tweets, regular_taggers, taggers_devision_dic)
+    tags = fetch_tags()
+    tweets = fetch_tweets()
+    taggers = fetch_taggers()
+    unassigned_tweets = get_unassigned_tweets(tweets, tags)
+    
+    print (f"Total tweets: {len(tweets)}")
+    print (f"Unassigned tweets: {len(unassigned_tweets)}")
 
-  taggers_dict = {}
-  for assignment in assignments:
-    taggers_dict[assignment["first_tagger_id"]] = taggers_dict.get(assignment["first_tagger_id"], 0) + 1
-    taggers_dict[assignment["second_tagger_id"]] = taggers_dict.get(assignment["second_tagger_id"], 0) + 1
+    chosen_taggers = []
+    print("choose taggers for division...")
+    for tagger in taggers:
+            print(f"tagger_id: {tagger['tagger_id']}, name: {tagger['tagger_name'][::-1]}")
+            if input("include this tagger? (y/n) ") == "y":
+                chosen_taggers.append(tagger)
+    print (f"amount Chosen taggers: {len(chosen_taggers)}")
+    print("names:")
+    for tagger in chosen_taggers:
+        print(f" - {tagger['tagger_name'][::-1]}")   
+    
+    taggers_devision_dic = get_taggers_devision(chosen_taggers, unassigned_tweets)
+
+    print(taggers_devision_dic)
+#   tweets_with_words, other_tweets = tweets_contain_keywords(["islam", "Muslim", "sharia"], unassigned_tweets)
+#   assignments = tweets_devision(tweets_with_words, other_tweets, regular_taggers, taggers_devision_dic)
+
+#   taggers_dict = {}
+#   for assignment in assignments:
+#     taggers_dict[assignment["first_tagger_id"]] = taggers_dict.get(assignment["first_tagger_id"], 0) + 1
+#     taggers_dict[assignment["second_tagger_id"]] = taggers_dict.get(assignment["second_tagger_id"], 0) + 1
   
-  analyze_assignments(assignments)
+#   analyze_assignments(assignments)
 
-  results = post_assignments_to_tags(assignments)
-  print("\n========== POST RESULTS ==========")
-  print(results)
+#   results = post_assignments_to_tags(assignments)
+#   print("\n========== POST RESULTS ==========")
+#   print(results)
+
 
 if __name__ == "__main__":  
     assign_tweets()

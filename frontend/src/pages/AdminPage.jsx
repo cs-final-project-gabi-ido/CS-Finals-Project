@@ -19,25 +19,41 @@ export default function AdminPage({ user, onLogout }) {
     navigate('/')
   }
 
-  const fetchConflicts = async () => {
-    try {
-      setLoading(true)
-      setError('')
-      const [tagsRes, tweetsRes, taggersRes] = await Promise.all([
-        fetch(`${API_BASE}/tags/`),
-        fetch(`${API_BASE}/tweets/`),
-        fetch(`${API_BASE}/taggers/`),
-      ])
+  const handleConflictResolved = (tweetId) => {
+    setConflicts((prev) => prev.filter((conflict) => conflict.tweetId !== tweetId))
+    setBatchStats((prev) => ({
+      ...prev,
+      resolved: Math.min(prev.total, prev.resolved + 1),
+    }))
+  }
 
-      if (!tagsRes.ok || !tweetsRes.ok || !taggersRes.ok) {
+  const fetchConflicts = async (showLoading = true) => {
+    try {
+      if (showLoading) {
+        setLoading(true)
+      }
+      setError('')
+      const tagsRes = await fetch(`${API_BASE}/tags/?conflicts_only=true&only_pending=true&limit=${BATCH_LIMIT}`)
+
+      if (!tagsRes.ok) {
         throw new Error('API request failed')
       }
 
-      const [tags, tweets, taggers] = await Promise.all([
-        tagsRes.json(),
-        tweetsRes.json(),
-        taggersRes.json(),
+      const tags = await tagsRes.json()
+      const tweetIds = [...new Set((tags || []).map((tag) => tag.tweet_id).filter(Boolean))]
+
+      const [tweetsRes, taggersRes] = await Promise.all([
+        tweetIds.length
+          ? fetch(`${API_BASE}/tweets/?tweet_ids=${encodeURIComponent(tweetIds.join(','))}`)
+          : Promise.resolve({ ok: true, json: async () => [] }),
+        fetch(`${API_BASE}/taggers/`),
       ])
+
+      if (!tweetsRes.ok || !taggersRes.ok) {
+        throw new Error('API request failed')
+      }
+
+      const [tweets, taggers] = await Promise.all([tweetsRes.json(), taggersRes.json()])
 
       const tweetMap = new Map(
         (tweets || []).map((t) => [t.tweet_id, t])
@@ -46,33 +62,7 @@ export default function AdminPage({ user, onLogout }) {
         (taggers || []).map((t) => [t.tagger_id, t])
       )
 
-      const normalizeKeywords = (arr = []) => Array.from(
-        new Set((arr || []).filter(Boolean).map((k) => k.trim()).filter(Boolean))
-      ).sort()
-      const keywordsMatch = (a = [], b = []) => {
-        const normA = normalizeKeywords(a)
-        const normB = normalizeKeywords(b)
-        return JSON.stringify(normA) === JSON.stringify(normB)
-      }
-
-      const conflictBatch = (tags || [])
-        .filter((tag) => {
-          const hasConflict = tag.label_first_tagger && tag.label_second_tagger && tag.label_first_tagger !== tag.label_second_tagger
-          const hasUnsure = tag.label_first_tagger === 'UNSURE' || tag.label_second_tagger === 'UNSURE'
-          const hasKeywordConflict =
-            tag.label_first_tagger === 'POSITIVE' &&
-            tag.label_second_tagger === 'POSITIVE' &&
-            !keywordsMatch(tag.keywords_tagger_1, tag.keywords_tagger_2)
-
-          return hasConflict || hasUnsure || hasKeywordConflict
-        })
-        .slice(0, BATCH_LIMIT)
-
-      const resolvedCount = conflictBatch.filter((tag) => !!tag.expert_tag).length
-      setBatchStats({ total: conflictBatch.length, resolved: resolvedCount })
-
-      const detectedConflicts = conflictBatch
-        .filter((tag) => !tag.expert_tag)
+      const detectedConflicts = (tags || [])
         .map((tag) => {
           const tweet = tweetMap.get(tag.tweet_id) || {}
           const tagger1 = taggerMap.get(tag.first_tagger_id)
@@ -96,12 +86,15 @@ export default function AdminPage({ user, onLogout }) {
           }
         })
 
+      setBatchStats({ total: detectedConflicts.length, resolved: 0 })
       setConflicts(detectedConflicts)
     } catch (err) {
       console.error('Failed to load conflicts', err)
       setError('Failed to load conflicts from API')
     } finally {
-      setLoading(false)
+      if (showLoading) {
+        setLoading(false)
+      }
     }
   }
 
@@ -134,7 +127,8 @@ export default function AdminPage({ user, onLogout }) {
           loading={loading}
           adminId={user?.id}
           batchStats={batchStats}
-          onRefresh={fetchConflicts}
+          onConflictResolved={handleConflictResolved}
+          onRefresh={() => fetchConflicts(false)}
         />
       </Container>
     </div>
