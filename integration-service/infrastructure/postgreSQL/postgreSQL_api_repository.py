@@ -2,6 +2,7 @@ from dataclasses import asdict
 from ...interfaces import TweetsRepository, TaggersRepository
 import requests
 from ...domain.tweet import TweetPost
+from ...domain.tag import Tags
 
 class PostgreSQLRepository(TweetsRepository, TaggersRepository):
     def __init__(self, connection_string: str):
@@ -36,7 +37,7 @@ class PostgreSQLRepository(TweetsRepository, TaggersRepository):
     def assignTweetsToTaggers(self, assignments: list[Tags]) -> None:
         try:
             response = requests.post(
-                f"{self.connection_string}/assignments",
+                f"{self.connection_string}/tags/assign-bulk",
                 json=assignments
             )
             print("Status code:", response.status_code)
