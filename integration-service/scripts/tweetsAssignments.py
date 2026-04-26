@@ -261,7 +261,7 @@ def assign_tweets():
 
 
     ##### assign taggers #####
-    tweets_with_words, other_tweets = tweets_contain_keywords(["islam", "Muslim", "sharia"], unassigned_tweets)
+    tweets_with_words, other_tweets = tweets_contain_keywords(["islam", "Muslim", "sharia"], tweets_for_division)
     assignments = tweets_devision(tweets_with_words, other_tweets, chosen_taggers, taggers_devision_dic)
 
     taggers_dict = {}
