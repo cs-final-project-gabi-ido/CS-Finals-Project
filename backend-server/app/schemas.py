@@ -49,6 +49,18 @@ class TweetRead(TweetBase):
 
     model_config = ConfigDict(from_attributes=True) #this is the part that we do the serlization, and making the data as a dictionary 
 
+class TweetPoolBase(BaseModel): 
+    tweet_id: str
+    tweet_content: Optional[str] = None
+    model_score: Optional[float] = None
+
+class TweetPoolCreate(TweetPoolBase):
+    pass
+
+class TweetPoolRead(TweetPoolBase):
+    pass
+
+    model_config = ConfigDict(from_attributes=True)
 
 # --- XUSER (Author) SCHEMAS ---
 class XUserBase(BaseModel):
