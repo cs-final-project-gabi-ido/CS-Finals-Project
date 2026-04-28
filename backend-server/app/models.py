@@ -1,4 +1,4 @@
-from sqlalchemy import ARRAY, BigInteger, Column, DateTime, Integer, String, Boolean, Text, JSON, Index, and_, func
+from sqlalchemy import ARRAY, BigInteger, Column, DateTime, Integer, String, Boolean, Text, JSON, Index, and_, func, Float
 from .database import Base
 
 class Tagger(Base):
@@ -23,6 +23,12 @@ class Tweet(Base):
     tweet_author_name = Column(String)
     tweet_content = Column(Text, nullable=True)
     tweet_raw_jaon = Column(JSON, nullable=True)
+
+class Tweet_pool(Base):
+    __tablename__ = "tweets_pool"
+    tweet_id = Column(Text, primary_key=True)
+    tweet_content = Column(Text, nullable=True)
+    model_score = Column(Float, nullable=True)
 
 class x_user(Base):
     __tablename__ = "x_users"

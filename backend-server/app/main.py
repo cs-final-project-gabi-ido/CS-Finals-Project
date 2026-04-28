@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
 from . import database
-from .routers import taggers, tweets, x_users, tags, keywords, log, banned_taggers
+from .routers import taggers, tweets, x_users, tags, keywords, log, banned_taggers, tweets_pool
 
 
 app = FastAPI()
@@ -41,6 +41,7 @@ app.include_router(tags.router)
 app.include_router(keywords.router)
 app.include_router(log.router)
 app.include_router(banned_taggers.router)
+app.include_router(tweets_pool.router)
 
 @app.get("/")
 def root():
