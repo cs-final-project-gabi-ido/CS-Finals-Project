@@ -21,4 +21,19 @@ def fetch_taggers():
 
 def fetch_regular_taggers(taggers):
   return [tagger for tagger in taggers if not tagger["is_admin"]]
-  
+
+def fetch_tweets_pool():
+  result = requests.get(f"{URL}/tweets_pool")
+  tweets_pool = result.json()
+  return tweets_pool
+
+
+class TweetPoolEntry:
+    def __init__(self, tweet_id, tweet_content, model_score):
+        self.tweet_id = tweet_id
+        self.tweet_content = tweet_content
+        self.model_score = model_score
+
+def post_tweets_pool(tweets : list[TweetPoolEntry]):
+  result = requests.post(f"{URL}/tweets_pool/bulk", json=[tweet.__dict__ for tweet in tweets])
+  return result.json()
