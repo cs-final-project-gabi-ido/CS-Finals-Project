@@ -4,11 +4,16 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
 from . import database
-from .routers import taggers, tweets, x_users, tags, keywords, log, banned_taggers, tweets_pool
-
+from .routers import taggers, tweets, x_users, tags, keywords, log, banned_taggers, tweets_pool, prediction
+import joblib
+from sentence_transformers import SentenceTransformer
+import os
 
 app = FastAPI()
 logger = logging.getLogger(__name__)
+
+sbert_logits_classifier = None
+sbert_model = None
 
 # CORS Configuration
 # Get allowed origins from environment variable
@@ -42,6 +47,8 @@ app.include_router(keywords.router)
 app.include_router(log.router)
 app.include_router(banned_taggers.router)
 app.include_router(tweets_pool.router)
+app.include_router(prediction.router)
+
 
 @app.get("/")
 def root():
@@ -52,6 +59,33 @@ def root():
 def on_startup():
     try:
         database.ensure_tags_indexes()
-    except Exception as exc:
-        logger.warning("Failed to create tags performance indexes: %s", exc)
 
+        global sbert_logits_classifier, sbert_model
+
+        # backend-server/app
+        BASE_DIR = os.path.dirname(__file__)
+
+        classifier_path = os.path.join(
+            BASE_DIR,
+            "models",
+            "classify_models",
+            "logits_sbert_classifier.pkl"
+        )
+
+        embedding_path = os.path.join(
+            BASE_DIR,
+            "models",
+            "embedding_models",
+            "sbert_model"
+        )
+
+        print("Loading classifier from:", classifier_path)
+        print("Loading embedding model from:", embedding_path)
+
+        app.state.classifier = joblib.load(classifier_path)
+        app.state.sbert_model = SentenceTransformer(embedding_path)
+
+        print("✅ Models loaded successfully")
+
+    except Exception as exc:
+        logger.warning("Failed to initialize startup: %s", exc)
