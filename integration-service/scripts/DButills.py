@@ -28,6 +28,19 @@ def fetch_tweets_pool():
   return tweets_pool
 
 
+def get_scores(tweets_contents: list[str]):
+    payload = {
+        "content": tweets_contents
+    }
+
+    response = requests.post(f"{URL}/predict", json=payload)
+
+    response.raise_for_status()
+
+    return response.json()
+   
+
+
 class TweetPoolEntry:
     def __init__(self, tweet_id, tweet_content, model_score):
         self.tweet_id = tweet_id
