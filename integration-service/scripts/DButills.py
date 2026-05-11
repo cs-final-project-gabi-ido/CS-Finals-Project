@@ -32,6 +32,20 @@ def fetch_tweets_pool():
   tweets_pool = result.json()
   return tweets_pool
 
+def put_tweet_pool(tweets: list[dict]):
+    url = f"{URL}/tweets_pool/bulk"
+
+    payload = [
+        tweet for tweet in tweets
+        if "tweet_id" in tweet
+    ]
+
+    response = requests.put(url, json=payload)
+
+    if response.status_code != 200:
+        raise Exception(f"Request failed: {response.status_code}, {response.text}")
+
+    return response.json()
 
 def get_scores(tweets_contents: list[str]):
     payload = {
