@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from .. import models, schemas, database
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import text
 
 
 router = APIRouter(prefix="/tweets_pool", tags=["tweets_pool"])
@@ -71,6 +72,48 @@ def update_tweets_pool_bulk(
         return {
             "updated": updated,
             "not_found": not_found
+        }
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.put("/bulk_update", status_code=200)
+def update_tweets_pool_bulk(
+    tweets: list[schemas.TweetPoolCreate],
+    db: Session = Depends(database.get_db)
+):
+
+    if not tweets:
+        return {"updated": 0, "not_found": []}
+
+    values_sql = []
+    params = {}
+
+    for i, tweet in enumerate(tweets):
+        values_sql.append(f"(:id{i}, :date{i})")
+
+        params[f"id{i}"] = tweet.tweet_id
+        params[f"date{i}"] = tweet.tweet_date
+
+    values_clause = ", ".join(values_sql)
+
+    sql = f"""
+    UPDATE tweets_pool AS t
+    SET tweet_date = v.tweet_date
+    FROM (VALUES {values_clause})
+    AS v(tweet_id, tweet_date)
+    WHERE t.tweet_id = v.tweet_id;
+    """
+
+    try:
+        result = db.execute(text(sql), params)
+        db.commit()
+
+        return {
+            "updated": result.rowcount,
+            "not_found": []  
         }
 
     except Exception as e:
