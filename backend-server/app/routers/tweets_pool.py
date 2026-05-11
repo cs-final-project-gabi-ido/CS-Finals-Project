@@ -37,3 +37,42 @@ def create_tweets_pool_bulk(tweets: list[schemas.TweetPoolCreate], db: Session =
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Error creating tweets: {str(e)}")
     
+
+@router.put("/bulk", status_code=200)
+def update_tweets_pool_bulk(
+    tweets: list[schemas.TweetPoolCreate],
+    db: Session = Depends(database.get_db)
+):
+    updated = 0
+    not_found = []
+
+    for tweet_update in tweets:
+        tweet = db.query(models.Tweet_pool).filter(
+            models.Tweet_pool.tweet_id == tweet_update.tweet_id
+        ).first()
+
+        if not tweet:
+            not_found.append(tweet_update.tweet_id)
+            continue
+
+        update_data = tweet_update.model_dump(exclude_unset=True)
+
+        # Prevent updating tweet_id itself
+        update_data.pop("tweet_id", None)
+
+        for key, value in update_data.items():
+            setattr(tweet, key, value)
+
+        updated += 1
+
+    try:
+        db.commit()
+
+        return {
+            "updated": updated,
+            "not_found": not_found
+        }
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
