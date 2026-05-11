@@ -53,6 +53,7 @@ class TweetPoolBase(BaseModel):
     tweet_id: str
     tweet_content: Optional[str] = None
     model_score: Optional[float] = None
+    tweet_date: Optional[str] = None
 
 class TweetPoolCreate(TweetPoolBase):
     pass

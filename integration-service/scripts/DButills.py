@@ -19,6 +19,11 @@ def fetch_taggers():
   taggers = result.json()
   return taggers
 
+def fetch_x_users():
+  result = requests.get(f'{URL}/x_users/users/')
+  users = result.json()
+  return users
+
 def fetch_regular_taggers(taggers):
   return [tagger for tagger in taggers if not tagger["is_admin"]]
 
@@ -26,6 +31,19 @@ def fetch_tweets_pool():
   result = requests.get(f"{URL}/tweets_pool")
   tweets_pool = result.json()
   return tweets_pool
+
+
+def get_scores(tweets_contents: list[str]):
+    payload = {
+        "content": tweets_contents
+    }
+
+    response = requests.post(f"{URL}/predict/", json=payload)
+
+    response.raise_for_status()
+
+    return response.json()
+   
 
 
 class TweetPoolEntry:
@@ -37,3 +55,5 @@ class TweetPoolEntry:
 def post_tweets_pool(tweets : list[TweetPoolEntry]):
   result = requests.post(f"{URL}/tweets_pool/bulk", json=[tweet.__dict__ for tweet in tweets])
   return result.json()
+
+   

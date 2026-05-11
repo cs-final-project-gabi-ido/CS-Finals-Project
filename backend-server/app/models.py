@@ -29,6 +29,7 @@ class Tweet_pool(Base):
     tweet_id = Column(Text, primary_key=True)
     tweet_content = Column(Text, nullable=True)
     model_score = Column(Float, nullable=True)
+    tweet_date = Column(Text, nullable=True)
 
 class x_user(Base):
     __tablename__ = "x_users"
