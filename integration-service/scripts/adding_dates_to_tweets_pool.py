@@ -38,7 +38,7 @@ def main():
     # =========================
     if input("do you want to update the tweets pool? (y/n) ") == "y":
 
-        BATCH_SIZE = 10
+        BATCH_SIZE = 500
         total_updated = 0
         total_batches = (len(cleaned_tweets) + BATCH_SIZE - 1) // BATCH_SIZE
 

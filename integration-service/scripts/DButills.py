@@ -33,7 +33,7 @@ def fetch_tweets_pool():
   return tweets_pool
 
 def put_tweet_pool(tweets: list[dict]):
-    url = f"{URL}/tweets_pool/bulk"
+    url = f"{URL}/tweets_pool/bulk_update"
 
     payload = [
         tweet for tweet in tweets
@@ -61,10 +61,11 @@ def get_scores(tweets_contents: list[str]):
 
 
 class TweetPoolEntry:
-    def __init__(self, tweet_id, tweet_content, model_score):
+    def __init__(self, tweet_id, tweet_content, model_score, tweet_date=None):
         self.tweet_id = tweet_id
         self.tweet_content = tweet_content
         self.model_score = model_score
+        self.tweet_date = tweet_date
 
 def post_tweets_pool(tweets : list[TweetPoolEntry]):
   result = requests.post(f"{URL}/tweets_pool/bulk", json=[tweet.__dict__ for tweet in tweets])
