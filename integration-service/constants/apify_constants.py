@@ -1,1 +1,0 @@
-APIFY_DATASET_URL = "https://api.apify.com/v2/datasets/{dataset_id}/items"

@@ -1,6 +1,0 @@
-# Data Processing
-pandas
-openpyxl
-
-# HTTP Client
-requests
