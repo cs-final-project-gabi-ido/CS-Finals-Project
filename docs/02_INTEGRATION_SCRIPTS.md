@@ -78,6 +78,8 @@ BACKEND_API_URL=http://localhost:8000
 
 # Database (Supabase)
 DATABASE_URL=postgresql://postgres:password@your-project.supabase.co:5432/postgres
+```
+
 ---
 
 ## Main Scripts Explained
@@ -143,3 +145,7 @@ Input:
 Output:
 - downloaded dataset entries
 - raw JSON tweets ready for processing
+
+---
+
+**Last Updated:** June 2026
