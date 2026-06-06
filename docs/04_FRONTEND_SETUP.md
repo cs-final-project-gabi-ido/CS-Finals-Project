@@ -89,31 +89,6 @@ VITE_API_BASE_URL=http://localhost:8000
 # VITE_API_BASE_URL=https://your-backend-api.com
 ```
 
-### Vite Configuration
-
-The app is configured in `vite.config.js`:
-
-```javascript
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
-      }
-    }
-  }
-})
-```
-
----
-
 ## 📁 Project Structure
 
 ```
@@ -158,26 +133,6 @@ frontend/
 ├── index.html
 └── [other config files]
 ```
-
----
-
-## 🏃 Running the Development Server
-
-```bash
-npm run dev
-```
-
-**Output:**
-```
-  VITE v5.0.0  ready in 150 ms
-
-  ➜  Local:   http://localhost:5173/
-  ➜  press h to show help
-```
-
-Access at `http://localhost:5173`
-
----
 
 ## 📦 Dependencies
 
