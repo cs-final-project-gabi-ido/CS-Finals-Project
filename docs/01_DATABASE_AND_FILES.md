@@ -6,7 +6,7 @@ The CS-Finals-Project uses **Supabase PostgreSQL** for persistent data storage. 
 
 ---
 
-## 📊 Database Schema (Supabase PostgreSQL)
+##  Database Schema (Supabase PostgreSQL)
 
 ### Core Tables
 #### 1. **taggers** - Tagger Management
@@ -144,7 +144,7 @@ Columns:
 
 ---
 
-## 📁 Files Folder Structure
+##  Files Folder Structure
 
 ### Location: `files/`
 
@@ -188,7 +188,7 @@ files/
 
 ---
 
-## 🔗 Database-to-Files Mapping
+##  Database-to-Files Mapping
 
 | CSV File | Source Table | Purpose |
 |----------|--------------|---------|
@@ -202,7 +202,7 @@ files/
 
 ---
 
-## 📊 Key Folders & Their Contents
+##  Key Folders & Their Contents
 
 ### `crawler_data/`
 **Purpose:** Raw data directly from Apify crawler
@@ -240,7 +240,7 @@ psql -U username -d database_name -c "COPY tweets TO 'tweets.csv' CSV HEADER"
 
 ---
 
-## 🔐 Database Connection (Supabase)
+##  Database Connection (Supabase)
 
 ### Connection Details
 
@@ -272,7 +272,7 @@ results = cursor.fetchall()
 
 ---
 
-## 📈 Data Flow Diagram
+##  Data Flow Diagram
 
 ```
 Apify Crawler
@@ -305,7 +305,7 @@ Trained model → Backend prediction endpoint
 ---
 
 
-## 📚 Related Documentation
+##  Related Documentation
 
 - **Backend API:** See [Backend Setup Guide](./03_BACKEND_SETUP.md)
 - **Integration Pipeline:** See [Integration Scripts Guide](./02_INTEGRATION_SCRIPTS.md)

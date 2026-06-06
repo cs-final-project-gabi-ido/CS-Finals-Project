@@ -10,7 +10,7 @@ The project includes multiple ML approaches for predicting whether tweets contai
 
 ---
 
-## 📚 Available Models
+##  Available Models
 
 ### 1. **SBERT + Logistic Regression** ⭐ (Production)
 **Status:** Active and used in backend prediction endpoint
@@ -69,7 +69,7 @@ The project includes multiple ML approaches for predicting whether tweets contai
 
 ---
 
-## 🚀 Making Predictions
+##  Making Predictions
 
 ### Via Backend API (Recommended)
 
@@ -114,7 +114,7 @@ print(f"Confidence: {prob[1]:.2%}")  # Probability of class 1
 
 ---
 
-## 📚 Related Documentation
+##  Related Documentation
 
 - **Backend Prediction Endpoint:** See [Backend Setup Guide](./03_BACKEND_SETUP.md)
 - **Database & Datasets:** See [Database & Files Guide](./01_DATABASE_AND_FILES.md)

@@ -11,7 +11,7 @@ this frontend is tested end to end with cypress library.
 
 ---
 
-## 🎯 Key Features
+##  Key Features
 
 - **Tagger Login** - Users login by ID
 - **Tweet Tagging Interface** - Label tweets as POSITIVE/NEGATIVE/UNSURE
@@ -50,7 +50,7 @@ Database (stores tags and activity logs)
 
 ---
 
-## �📋 Prerequisites
+##  Prerequisites
 
 - Node.js 16+ (includes npm)
 - npm 7+
@@ -58,7 +58,7 @@ Database (stores tags and activity logs)
 
 ---
 
-## 🚀 Quick Start
+##  Quick Start
 
 ```bash
 # 1. Navigate to frontend directory
@@ -76,7 +76,7 @@ npm run dev
 
 ---
 
-## 🔧 Configuration
+##  Configuration
 
 ### Environment Variables
 
@@ -89,7 +89,7 @@ VITE_API_BASE_URL=http://localhost:8000
 # VITE_API_BASE_URL=https://your-backend-api.com
 ```
 
-## 📁 Project Structure
+##  Project Structure
 
 ```
 frontend/
@@ -134,7 +134,7 @@ frontend/
 └── [other config files]
 ```
 
-## 📦 Dependencies
+##  Dependencies
 
 Main dependencies:
 
@@ -154,7 +154,7 @@ Main dependencies:
 
 ---
 
-## 🎨 Main Pages
+##  Main Pages
 
 ### 1. **LoginPage.jsx** - User Authentication
 - Users enter their tagger ID
@@ -205,7 +205,7 @@ import LoginPage from './pages/LoginPage'
 ---
 
 
-## 📚 Related Documentation
+##  Related Documentation
 
 - **Backend API:** See [Backend Setup Guide](./03_BACKEND_SETUP.md)
 - **Database Schema:** See [Database & Files Guide](./01_DATABASE_AND_FILES.md)

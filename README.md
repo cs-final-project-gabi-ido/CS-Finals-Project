@@ -16,6 +16,18 @@ Goals:
 - Provide analytics for tagging progress, agreement, and error patterns.
 - Deploy a prediction endpoint for scoring new content at scale.
 
+##  Documentation
+
+**For detailed setup and development guides, see [docs/README.md](./docs/README.md) with links to:**
+
+1. [Apify Setup Guide](./docs/07_APIFY_SETUP_GUIDE.md) - Configure Apify for tweet collection
+2. [Integration Scripts Guide](./docs/02_INTEGRATION_SCRIPTS.md) - ETL pipeline from Apify to database
+3. [Database & Files Structure](./docs/01_DATABASE_AND_FILES.md) - Schema and data organization
+4. [Backend Server Setup](./docs/03_BACKEND_SETUP.md) - FastAPI deployment
+5. [Frontend Setup Guide](./docs/04_FRONTEND_SETUP.md) - React development
+6. [ML Models & Prediction Guide](./docs/05_ML_MODELS_AND_PREDICTION.md) - Training and inference
+7. [ML Prediction Script - Quick Start](./docs/06_PREDICTION_SCRIPT_GUIDE.md) - Quick predictions
+
 ## End-to-End Workflow
 
 ```

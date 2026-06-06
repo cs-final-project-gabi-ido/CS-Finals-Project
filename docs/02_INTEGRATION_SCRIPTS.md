@@ -6,9 +6,11 @@ The integration scripts handle the ETL (Extract, Transform, Load) pipeline that 
 
 **Location:** `integration-scripts/`
 
+**Prerequisites:** Before running these scripts, set up Apify and create your data collection tasks. See [Apify Setup Guide](./07_APIFY_SETUP_GUIDE.md).
+
 ---
 
-## 🔄 Data Pipeline Flow
+##  Data Pipeline Flow
 
 ```
 Apify Dataset (raw tweets)
@@ -30,7 +32,7 @@ Tags created in database
 
 ---
 
-## 📁 Script Structure
+##  Script Structure
 
 ```
 integration-scripts/
@@ -48,7 +50,7 @@ integration-scripts/
 
 ---
 
-## 🔧 Setup & Prerequisites
+##  Setup & Prerequisites
 
 ### 1. Install Dependencies
 

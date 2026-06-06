@@ -2,7 +2,7 @@
 
 Welcome to the CS-Finals-Project documentation! This guide will help you set up and understand all components of the end-to-end research system for collecting, labeling, and modeling X posts.
 
-## 🎯 Project Overview
+##  Project Overview
 
 This project is an end-to-end research system that:
 - Collects X posts (tweets) related to fear of Islam and Muslim supremacy narratives
@@ -10,11 +10,20 @@ This project is an end-to-end research system that:
 - Applies ML models for automated prediction at scale
 - Provides analytics and admin tools for conflict resolution
 
-## 📚 Documentation Structure
+##  Documentation Structure
 
 Choose the guide that matches your role or task:
 
-### 1. **[Database & Files Structure](./01_DATABASE_AND_FILES.md)**
+### 1. **[Apify Setup Guide](./07_APIFY_SETUP_GUIDE.md)**
+   **For:** Setting up Apify for scraping X posts and collecting tweet data
+   - Creating an Apify account and API token
+   - Configuring tweet collection tasks
+   - Running tasks and exporting data
+   - Integrating with the project pipeline
+   
+   **Read this if:** You need to set up data collection from X or configure new tweet scraping tasks.
+
+### 2. **[Database & Files Structure](./01_DATABASE_AND_FILES.md)**
    **For:** Understanding the data organization, database schema, and file structure
    - PostgreSQL/Supabase database tables
    - DataBase_Files folder structure
@@ -23,7 +32,7 @@ Choose the guide that matches your role or task:
    
    **Read this if:** You need to understand where data is stored, how tables are organized, or how to work with the files folder.
 
-### 2. **[Integration Scripts Guide](./02_INTEGRATION_SCRIPTS.md)**
+### 3. **[Integration Scripts Guide](./02_INTEGRATION_SCRIPTS.md)**
    **For:** Understanding the data pipeline from Apify to the Database
    - How to fetch data from Apify
    - Processing and filtering tweets
@@ -32,7 +41,7 @@ Choose the guide that matches your role or task:
    
    **Read this if:** You need to ingest new data, run integration scripts, or understand the ETL pipeline.
 
-### 3. **[Backend Server Setup](./03_BACKEND_SETUP.md)**
+### 4. **[Backend Server Setup](./03_BACKEND_SETUP.md)**
    **For:** Setting up and running the FastAPI backend server
    - Prerequisites and environment setup
    - Local development configuration
@@ -42,7 +51,7 @@ Choose the guide that matches your role or task:
    
    **Read this if:** You need to run the backend server locally or deploy it to production.
 
-### 4. **[Frontend Setup Guide](./04_FRONTEND_SETUP.md)**
+### 5. **[Frontend Setup Guide](./04_FRONTEND_SETUP.md)**
    **For:** Setting up and running the React frontend application
    - Prerequisites and dependencies
    - Local development setup
@@ -52,7 +61,7 @@ Choose the guide that matches your role or task:
    
    **Read this if:** You're working on the tagging interface, admin dashboard, or analytics pages.
 
-### 5. **[ML Models & Prediction Guide](./05_ML_MODELS_AND_PREDICTION.md)**
+### 6. **[ML Models & Prediction Guide](./05_ML_MODELS_AND_PREDICTION.md)**
    **For:** Understanding, training, and using ML models for predictions
    - Available models (SBERT + Logistic Regression, SVM, RoBERTa, etc.)
    - Loading pre-trained models
@@ -61,7 +70,7 @@ Choose the guide that matches your role or task:
    
    **Read this if:** You need to make predictions, retrain models, or experiment with ML approaches.
 
-### 6. **[ML Prediction Script - Quick Start](./06_PREDICTION_SCRIPT_GUIDE.md)**
+### 7. **[ML Prediction Script - Quick Start](./06_PREDICTION_SCRIPT_GUIDE.md)**
    **For:** Using the ready-made prediction script
    - Loading SBERT model and classifier
    - Running predictions on CSV data
@@ -71,7 +80,7 @@ Choose the guide that matches your role or task:
 
 ---
 
-## 🚀 Quick Start by Role
+##  Quick Start by Role
 
 ### I'm a **Frontend Developer**
 1. Start with [Frontend Setup Guide](./04_FRONTEND_SETUP.md)
@@ -84,9 +93,10 @@ Choose the guide that matches your role or task:
 3. Check [Integration Scripts](./02_INTEGRATION_SCRIPTS.md) for data flow
 
 ### I'm a **Data Engineer / DevOps**
-1. Read [Database & Files](./01_DATABASE_AND_FILES.md)
-2. Study [Integration Scripts Guide](./02_INTEGRATION_SCRIPTS.md)
-3. Review [Backend Setup](./03_BACKEND_SETUP.md) for deployment
+1. Start with [Apify Setup Guide](./07_APIFY_SETUP_GUIDE.md) for data collection
+2. Study [Integration Scripts Guide](./02_INTEGRATION_SCRIPTS.md) for ETL pipeline
+3. Read [Database & Files](./01_DATABASE_AND_FILES.md) for storage structure
+4. Review [Backend Setup](./03_BACKEND_SETUP.md) for deployment
 
 ### I'm an **ML Researcher / Data Scientist**
 1. Start with [ML Models & Prediction Guide](./05_ML_MODELS_AND_PREDICTION.md)
@@ -94,13 +104,14 @@ Choose the guide that matches your role or task:
 3. Review [Database & Files](./01_DATABASE_AND_FILES.md) for dataset access
 
 ### I'm a **Project Manager / Researcher**
-1. Read [Database & Files](./01_DATABASE_AND_FILES.md) to understand the data pipeline
-2. Review [Integration Scripts](./02_INTEGRATION_SCRIPTS.md) for the workflow
-3. Check all guides for a complete overview
+1. Review [Apify Setup Guide](./07_APIFY_SETUP_GUIDE.md) to understand data collection
+2. Read [Database & Files](./01_DATABASE_AND_FILES.md) to understand data storage
+3. Review [Integration Scripts](./02_INTEGRATION_SCRIPTS.md) for the workflow
+4. Check all guides for a complete overview
 
 ---
 
-## 🔄 Complete End-to-End Workflow
+##  Complete End-to-End Workflow
 
 ```
 1. Apify Dataset
@@ -126,7 +137,7 @@ Choose the guide that matches your role or task:
 
 ---
 
-## 🛠️ System Components
+##  System Components
 
 | Component | Location | Technology | Purpose |
 |-----------|----------|-----------|---------|
@@ -139,7 +150,7 @@ Choose the guide that matches your role or task:
 
 ---
 
-## ✅ Prerequisites for Full Setup
+##  Prerequisites for Full Setup
 
 - **Python** 3.11+
 - **Node.js** 16+ (for frontend)
@@ -149,7 +160,7 @@ Choose the guide that matches your role or task:
 
 ---
 
-## 📞 Need Help?
+##  Need Help?
 
 Each guide has a **Troubleshooting** section. If you're stuck:
 1. Check the troubleshooting section of the relevant guide
@@ -159,7 +170,7 @@ Each guide has a **Troubleshooting** section. If you're stuck:
 
 ---
 
-## 📝 Document Versions & Updates
+##  Document Versions & Updates
 
 - **Created:** June 2026
 - **Last Updated:** June 2026

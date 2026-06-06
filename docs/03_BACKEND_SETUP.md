@@ -16,7 +16,7 @@ The Backend is a **FastAPI** REST API that manages:
 
 ---
 
-## 📋 Prerequisites
+##  Prerequisites
 
 - Python 3.11+
 - PostgreSQL 12+ (or Supabase account)
@@ -24,7 +24,7 @@ The Backend is a **FastAPI** REST API that manages:
 
 ---
 
-## 🚀 Quick Start
+##  Quick Start
 
 ```bash
 # 1. Navigate to backend directory
@@ -52,7 +52,7 @@ uvicorn app.main:app --reload
 
 ---
 
-## 🔧 Configuration
+##  Configuration
 
 ### Environment Variables
 
@@ -98,7 +98,7 @@ allow_origins = [o.strip() for o in origins_env.split(",")]
 
 ---
 
-## 📦 Project Structure
+##  Project Structure
 
 ```
 backend-server/
@@ -126,7 +126,7 @@ backend-server/
 
 ---
 
-## 🛣️ API Routers
+##  API Routers
 
 The backend includes these main routers (all integrated in `app/main.py`):
 
@@ -182,7 +182,7 @@ GET    /logs/tagger/{id}     - Get tagger's activity
 
 ---
 
-## 🔌 Database Connection
+##  Database Connection
 
 ### Supabase Setup
 
@@ -213,7 +213,7 @@ DATABASE_URL=postgresql://postgres:password@localhost:5432/tweets_db
 
 ---
 
-## 📚 Related Documentation
+##  Related Documentation
 
 - **Database Schema:** See [Database & Files Guide](./01_DATABASE_AND_FILES.md)
 - **Integration Pipeline:** See [Integration Scripts Guide](./02_INTEGRATION_SCRIPTS.md)
