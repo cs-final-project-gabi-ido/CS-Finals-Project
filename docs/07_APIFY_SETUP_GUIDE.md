@@ -50,7 +50,6 @@ We use the **Twitter Scraper Lite** actor: `apidojo/twitter-scraper-lite`
 - Review the actor's documentation and parameters
 - This actor is designed to scrape tweets with advanced filtering options
 
-![alt text](image.png)
 ---
 
 ##  Setting Up Your First Task
@@ -66,6 +65,8 @@ This is an example task used in this project. Here's how to create a similar one
 1. Go to the Twitter Scraper Lite actor page
 2. Click **Create task**
 3. Name it (e.g., "Islam From UK_2")
+
+![alt text](image.png)
 
 #### Step 2: Configure Query Parameters
 
