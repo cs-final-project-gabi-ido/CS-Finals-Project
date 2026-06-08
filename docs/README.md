@@ -61,7 +61,16 @@ Choose the guide that matches your role or task:
    
    **Read this if:** You're working on the tagging interface, admin dashboard, or analytics pages.
 
-### 6. **[ML Models & Prediction Guide](./05_ML_MODELS_AND_PREDICTION.md)**
+### 6. **[Railway Project Guide](./06_RAILWAY_PROJECT_GUIDE.md)**
+   **For:** Deploying the backend and frontend services on Railway
+   - Railway service configuration
+   - Deployment status and architecture
+   - Environment setup and variables
+   - Logs and monitoring
+   
+   **Read this if:** You want to run the project on Railway or understand its cloud deployment.
+
+### 7. **[ML Models & Prediction Guide](./05_ML_MODELS_AND_PREDICTION.md)**
    **For:** Understanding, training, and using ML models for predictions
    - Available models (SBERT + Logistic Regression, SVM, RoBERTa, etc.)
    - Loading pre-trained models
@@ -70,13 +79,6 @@ Choose the guide that matches your role or task:
    
    **Read this if:** You need to make predictions, retrain models, or experiment with ML approaches.
 
-### 7. **[ML Prediction Script - Quick Start](./06_PREDICTION_SCRIPT_GUIDE.md)**
-   **For:** Using the ready-made prediction script
-   - Loading SBERT model and classifier
-   - Running predictions on CSV data
-   - Understanding the script output
-   
-   **Read this if:** You just want to quickly load a CSV and get predictions without understanding the ML internals.
 
 ---
 
@@ -100,8 +102,7 @@ Choose the guide that matches your role or task:
 
 ### I'm an **ML Researcher / Data Scientist**
 1. Start with [ML Models & Prediction Guide](./05_ML_MODELS_AND_PREDICTION.md)
-2. Use [ML Prediction Script Guide](./06_PREDICTION_SCRIPT_GUIDE.md) for quick predictions
-3. Review [Database & Files](./01_DATABASE_AND_FILES.md) for dataset access
+2. Review [Database & Files](./01_DATABASE_AND_FILES.md) for dataset access
 
 ### I'm a **Project Manager / Researcher**
 1. Review [Apify Setup Guide](./07_APIFY_SETUP_GUIDE.md) to understand data collection
