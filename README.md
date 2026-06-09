@@ -2,7 +2,7 @@
 
 End-to-end research system for collecting, labeling, and modeling X posts related to fear of Islam, Muslim supremacy narratives, Sharia law references, and similar themes. The project combines a human-in-the-loop tagging workflow, conflict resolution, analytics, and ML experimentation to support scalable, high-quality datasets for academic research.
 
-Repository link: https://github.com/Gavriel-Cohen/CS-Finals-Project.git
+Repository link: [https://github.com/Gavriel-Cohen/CS-Finals-Project.git](https://github.com/cs-final-project-gabi-ido/CS-Finals-Project.git)
 
 Authors: @Gavriel-Cohen, @idoamar2609
 
