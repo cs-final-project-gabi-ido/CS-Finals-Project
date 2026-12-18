@@ -146,7 +146,7 @@ Choose the guide that matches your role or task:
 | Backend | `backend-server/app/` | FastAPI, SQLAlchemy | API, CRUD, Prediction |
 | Database | Supabase | PostgreSQL | Data storage |
 | Integration | `integration-scripts/` | Python | Apify → Database ETL |
-| ML Models | `ML models/` | scikit-learn, Transformers | Training & predictions |
+| ML Models | `ml_models/` | scikit-learn, Transformers | Training & predictions |
 | Data Files | `files/` | CSV | Datasets, DB backups |
 
 ---

@@ -4,7 +4,7 @@
 
 The project includes multiple ML approaches for predicting whether tweets contain content related to fear of Islam, Muslim supremacy, or related themes. The primary model uses **SBERT embeddings + Logistic Regression**, but several experimental approaches are available.
 
-**Location:** `ML models/`
+**Location:** `ml_models/`
 **Primary Model:** SBERT + Logistic Regression
 **Alternative Models:** SVM, RoBERTa, Grok, Data Augmentation approaches
 
@@ -21,7 +21,7 @@ The project includes multiple ML approaches for predicting whether tweets contai
 - Used in: `/predict` backend endpoint
 
 **Files:**
-- Model: `logits with Sbert/sbert_model/`
+- Model: `sbert_logistic_regression/sbert_model/`
 - Classifier: `backend-server/app/models/classify_models/logits_sbert_classifier.pkl`
 
 **Performance:** High accuracy, fast inference
@@ -33,7 +33,7 @@ The project includes multiple ML approaches for predicting whether tweets contai
 **Approach:**
 - Uses RoBERTa pre-trained embeddings
 - Logistic Regression on top
-- Notebook: `logits with roberta/tweets_model_logistic_regression_with_roberta.ipynb`
+- Notebook: `roberta_logistic_regression/tweets_model_logistic_regression_with_roberta.ipynb`
 
 **Performance:** Comparable to SBERT, slightly slower
 
@@ -41,7 +41,7 @@ The project includes multiple ML approaches for predicting whether tweets contai
 
 ### 3. **TF-IDF + Logistic Regression**
 **Status:** Experimental
-**Notebook:** `logits with TF-IDD/logistic_regression_approach.ipynb`
+**Notebook:** `tfidf_logistic_regression/logistic_regression_approach.ipynb`
 
 **Performance:** Baseline approach, good for comparison
 
@@ -49,7 +49,7 @@ The project includes multiple ML approaches for predicting whether tweets contai
 
 ### 4. **SVM Models**
 **Status:** Experimental
-**Notebook:** `SVM model/SVM_model.ipynb`
+**Notebook:** `svm/SVM_model.ipynb`
 
 **Performance:** Good but slower than logistic regression
 

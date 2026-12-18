@@ -17,9 +17,7 @@ Apify Dataset (raw tweets)
     ↓
 run_actor.py (fetch from Apify API)
     ↓
-DButills.py (process and filter)
-    ↓
-main.py (orchestrate flow)
+db_utils.py (process and filter)
     ↓
 Backend API /tweets/bulk endpoint
     ↓
@@ -36,11 +34,10 @@ Tags created in database
 
 ```
 integration-scripts/
-├── main.py                      # Main entry point
 ├── requirements.txt             # Dependencies
 ├── scripts/
 │   ├── run_actor.py            # run an Apify actor and Fetch its results
-│   ├── DButills.py             # Database utilities & filtering
+│   ├── db_utils.py             # Database utilities & filtering
 │   ├── postTweets.py           # Upload tweets to db through the backend-api
 │   ├── fetchingFromApifyDataset.py  # fetch data from an Apify dataset
 │   ├── tweetsAssignments.py    # Assign tweets to taggers
@@ -98,7 +95,7 @@ Output:
 - raw tweet records
 - filtered tweet list for further processing
 
-### 2. **DButills.py** - Database utilities
+### 2. **db_utils.py** - Database utilities
 
 Purpose: read and write tweet-related records and support filtering logic.
 

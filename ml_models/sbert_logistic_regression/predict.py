@@ -22,7 +22,7 @@ except ImportError:
 CLASSIFIER_PATHS = [
     'logits_sbert_classifier.pkl',
     '../backend-server/app/models/classify_models/logits_sbert_classifier.pkl',
-    'logits with Sbert/logits_sbert_classifier.pkl',
+    'sbert_logistic_regression/logits_sbert_classifier.pkl',
 ]
 THRESHOLD = 0.5
 

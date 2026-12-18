@@ -1,222 +1,110 @@
-# CS-Finals-Project
+# X Narrative Classifier: End-to-End NLP Research System
 
-End-to-end research system for collecting, labeling, and modeling X posts related to fear of Islam, Muslim supremacy narratives, Sharia law references, and similar themes. The project combines a human-in-the-loop tagging workflow, conflict resolution, analytics, and ML experimentation to support scalable, high-quality datasets for academic research.
+An end-to-end system for **collecting, labeling and classifying X (Twitter) posts**. It was built as a final project for a B.Sc. in Computer Science at Bar-Ilan University.
 
-Repository link: [https://github.com/Gavriel-Cohen/CS-Finals-Project.git](https://github.com/cs-final-project-gabi-ido/CS-Finals-Project.git)
+The project supports academic research into Islam-related narratives in UK-based X posts, such as fear of Islam, "Muslim supremacy" claims and references to Sharia law. The goal: build a labeled dataset with human experts, then train a classifier that scores new posts automatically, so that collection can scale.
 
-Authors: @Gavriel-Cohen, @idoamar2609
+**Authors:** [Gavriel Cohen](https://github.com/Gavriel-Cohen), [Ido Amar](https://github.com/idoamar2609)
 
-## Research Question and Goals
+<!-- TODO: add a screenshot or GIF of the tagger UI here, e.g. docs/tagger-ui.png -->
 
-Primary question: Can we build a reliable model that predicts whether UK-based X posts contain content related to fear of Islam, Muslim supremacy, Sharia law, or related themes, at a confidence level high enough to scale research collection?
+---
 
-Goals:
-- Build a rigorous tagging pipeline with quality controls (two taggers per tweet plus expert adjudication).
-- Create a clean, structured dataset suitable for ML experimentation and academic analysis.
-- Provide analytics for tagging progress, agreement, and error patterns.
-- Deploy a prediction endpoint for scoring new content at scale.
+## Results at a glance
 
-##  Documentation
+| | |
+|---|---|
+| **Labeled dataset** | 2,705 posts, each labeled by two taggers, with expert adjudication of disagreements |
+| **Posts scored by the model** | ~20,700 |
+| **Production model** | SBERT embeddings + logistic regression, served from a FastAPI `/predict` endpoint |
+| **Positive-class recall / precision** | **0.99 / 0.74** (validation set, n = 541) |
 
-**For detailed setup and development guides, see [docs/README.md](./docs/README.md) with links to:**
+We set the bar for a usable model before comparing: **recall ≥ 85%**, so that relevant posts are not missed, while keeping **precision ≥ 70%**, so that no more than 30% of flagged posts are noise. The SBERT model was the only one that met both targets.
 
-1. [Apify Setup Guide](./docs/07_APIFY_SETUP_GUIDE.md) - Configure Apify for tweet collection
-2. [Integration Scripts Guide](./docs/02_INTEGRATION_SCRIPTS.md) - ETL pipeline from Apify to database
-3. [Database & Files Structure](./docs/01_DATABASE_AND_FILES.md) - Schema and data organization
-4. [Backend Server Setup](./docs/03_BACKEND_SETUP.md) - FastAPI deployment
-5. [Frontend Setup Guide](./docs/04_FRONTEND_SETUP.md) - React development
-6. [Railway Project Guide](./docs/06_RAILWAY_PROJECT_GUIDE.md) - Railway deployment
-7. [ML Models & Prediction Guide](./docs/05_ML_MODELS_AND_PREDICTION.md) - Training and inference
+### Model comparison (positive class, validation set)
 
-## End-to-End Workflow
+| Model | Precision | Recall | F1 |
+|---|---|---|---|
+| TF-IDF + logistic regression | 0.61 | 0.91 | 0.73 |
+| RoBERTa embeddings + logistic regression | 0.58 | 0.81 | 0.68 |
+| SVM | 0.79 | 0.74 | 0.76 |
+| **SBERT embeddings + logistic regression (deployed)** | **0.74** | **0.99** | **0.85** |
+
+Notebooks for every model are in [`ml_models/`](./ml_models). We also tried back-translation data augmentation (EN→FR→EN, EN→AR→EN with MarianMT). We judged it not relevant for production.
+
+---
+
+## Architecture
 
 ```
-Apify dataset
-	-> Integration service (fetch + filter)
-		-> Backend API (FastAPI deployed by railway) 
-			-> Supabase PostgreSQL
-				-> Tagger UI (labels + features)
-				-> Admin UI (conflict resolution)
-				-> Analytics (quality and progress)
-				-> ML notebooks (training + evaluation)
-					-> Trained classifier
-						-> Prediction endpoint (/predict)
+Apify (X scraper)
+  -> integration-scripts      fetch, filter, load
+    -> FastAPI backend        deployed on Railway, Docker
+      -> PostgreSQL           Supabase
+        -> React tagger UI    two taggers per post
+        -> React admin UI     expert resolves conflicts, analytics
+        -> ML notebooks       training and evaluation
+          -> SBERT classifier -> /predict endpoint
 ```
 
-## System Architecture
+| Layer | Stack |
+|---|---|
+| Backend | FastAPI, SQLAlchemy, Pydantic, PostgreSQL (Supabase), Docker, Railway |
+| Frontend | React 18, React Router, React Query, Bootstrap, Highcharts, Vite, Cypress (E2E) |
+| Data ingestion | Python, Apify client, requests |
+| ML | scikit-learn, SentenceTransformers, Hugging Face Transformers, PyTorch |
 
-### Frontend (Tagging + Admin)
-Location: frontend/
+### Labeling protocol and quality control
 
-Main flows:
-- Tagger login by ID.
-- Taggers receive their assigned tweet batch and label each tweet as POSITIVE, NEGATIVE, or UNSURE.
-- POSITIVE labels require selecting one or more keywords (features) from a controlled list.
-- Admin interface shows conflicts (disagreement or UNSURE) and collects expert final labels.
-- Analytics dashboard provides tagger and dataset summaries.
+- Each post goes to **two taggers**, who label it POSITIVE, NEGATIVE or UNSURE. A POSITIVE label also needs one or more keywords from a controlled list.
+- A disagreement or an UNSURE label marks the post as a **conflict**. An expert then sets the final label in the admin UI.
+- All tagger and expert actions are logged. The admin analytics show coverage, label distribution per tagger, and each tagger's error rate against expert labels.
 
-Tech: React 18, React Router, React Query, Bootstrap, Highcharts, Vite.
+---
 
-### Backend API
-Location: backend-server/app/
+## Repository layout
 
-Responsibilities:
-- CRUD for taggers, tweets, tags, keywords, and logs.
-- Tag assignment and conflict querying.
-- Expert review logging.
-- Prediction endpoint using SBERT embeddings + a pre-trained classifier.
+| Path | Contents |
+|---|---|
+| `backend-server/` | FastAPI app: CRUD routers, tag assignment, conflict queries, `/predict` endpoint, model artifacts |
+| `frontend/` | React tagger UI, admin UI, analytics dashboard, Cypress tests |
+| `integration-scripts/` | Apify → backend ETL scripts and tagger assignment |
+| `ml_models/` | Training and evaluation notebooks for each model, data augmentation |
+| `docs/` | Detailed setup guides (see below) |
+| `final project report.pdf` | Full project report (Hebrew) |
 
-Tech: FastAPI, SQLAlchemy, Pydantic, PostgreSQL (Supabase), SentenceTransformers, scikit-learn, joblib.
+## Setup
 
-### Database Schema (Supabase PostgreSQL)
-Core tables and roles:
-- taggers: Tagger identities and admin flag.
-- banned_taggers: Access control for training/eligibility.
-- tweets: Raw tweet content and metadata.
-- tweets_pool: Candidate pool with model score and tweet date.
-- tags: Label slots for two taggers, plus expert adjudication and keywords.
-- keywords: Controlled vocabulary for POSITIVE features.
-- tags_logs: Tagging activity log.
-- expert_reviews: Admin adjudication log.
-- x_users: Author metadata.
+Detailed guides are in [`docs/`](./docs/README.md):
+[Database & files](./docs/01_DATABASE_AND_FILES.md) ·
+[Integration scripts](./docs/02_INTEGRATION_SCRIPTS.md) ·
+[Backend](./docs/03_BACKEND_SETUP.md) ·
+[Frontend](./docs/04_FRONTEND_SETUP.md) ·
+[ML models & prediction](./docs/05_ML_MODELS_AND_PREDICTION.md) ·
+[Railway deployment](./docs/06_RAILWAY_PROJECT_GUIDE.md) ·
+[Apify](./docs/07_APIFY_SETUP_GUIDE.md)
 
-### Integration Service (Data Ingestion)
-Location: integration-service/
+**Quick start (local)**
 
-Responsibilities:
-- Fetch tweets from Apify datasets.
-- Map Apify records into the internal tweet schema.
-- Apply optional filters (amount, location).
-- Push tweets to the backend /tweets/bulk endpoint.
+```bash
+# Backend (Python 3.11)
+cd backend-server
+pip install -r requirements.txt
+export DATABASE_URL=postgresql://...      # your PostgreSQL connection string
+uvicorn app.main:app --reload --port 8000
 
-Tech: Python, requests, Apify client, simple interface-based design.
+# Frontend (Node 20)
+cd frontend
+npm install
+VITE_API_BASE_URL=http://localhost:8000 npm run dev   # serves on :8080
 
-### ML Models and Research Artifacts
-Location: ML models/
+# E2E tests
+npm run test:e2e:run
+```
 
-Includes:
-- Back-translation data augmentation (EN->FR->EN, EN->AR->EN) using MarianMT (deemed irrelevant for production).
-- RoBERTa embedding + logistic regression experiments.
-- SBERT embeddings + logistic regression classifier used by the backend prediction endpoint.
-- SVM and other experimental notebooks.
+Both the backend and the frontend have Dockerfiles: the backend serves on port 8000 and the frontend on port 8080.
 
-The backend loads model artifacts from backend-server/app/models:
-- classify_models/logits_sbert_classifier.pkl
-- embedding_models/sbert_model/
+## Known limitations
 
-### Utilities
-- upload_excel_script/: Upload tag labels from Excel into the API for offline workflows.
-- data_augmentation_on_all_tweets.ipynb and other notebooks: experimentation and analysis.
-
-## Labeling Protocol and Quality Control
-
-Labels:
-- POSITIVE: The tweet contains relevant content (fear of Islam, Muslim supremacy narratives, Sharia law references, etc.). Requires selecting one or more keywords.
-- NEGATIVE: The tweet does not contain relevant content.
-- UNSURE: Unclear or ambiguous content.
-
-Quality control:
-- Each tweet can be assigned to two taggers (first_tagger_id, second_tagger_id).
-- If taggers disagree or use UNSURE, the tweet is flagged as a conflict.
-- Admins resolve conflicts by setting expert_tag and optional expert keywords.
-- Tagger and expert actions are logged in tags_logs and expert_reviews.
-
-## API Overview (Backend)
-
-Base URL: configured by deployment or local server.
-
-Main resources:
-- /taggers: tagger lookup and listing
-- /banned-taggers: block or allow taggers
-- /tweets: tweet CRUD (bulk insert supported)
-- /tags: tag assignment, conflict querying, admin override
-- /keywords: keyword CRUD
-- /logs: tags_logs and expert_reviews
-- /tweets_pool: bulk insert and date updates
-- /x_users: author metadata
-- /predict: SBERT + classifier inference on provided text
-
-## Analytics and Reporting
-
-Admin analytics compute:
-- Total tweets and tagging coverage.
-- Tagger completion rates and volume.
-- POSITIVE/NEGATIVE/UNSURE distribution by tagger.
-- Mistakes per tagger compared to expert_tag.
-- Open conflicts requiring admin review.
-
-## Setup and Local Development
-
-### Prerequisites
-- Python 3.11 (backend and integration-service)
-- Node.js 20 (frontend)
-- PostgreSQL database (Supabase recommended)
-
-### Backend (FastAPI)
-From backend-server/:
-1. Create and activate a Python environment.
-2. Install dependencies: pip install -r requirements.txt
-3. Set environment variables:
-	 - DATABASE_URL (PostgreSQL connection string)
-	 - CORS_ALLOW_ORIGINS (comma-separated list; defaults include http://localhost:8080)
-4. Run: uvicorn app.main:app --reload --port 8000
-
-### Frontend (React + Vite)
-From frontend/:
-1. Install dependencies: npm install
-2. Set VITE_API_BASE_URL to the backend base URL (for example, http://localhost:8000).
-3. Run: npm run dev
-	 - Vite dev server runs on port 8080.
-
-### Integration Service (Apify -> DB)
-From integration-service/:
-1. Install dependencies: pip install -r requirements.txt
-2. Update integration-service/constants/postgreSQL_api_constants.py to point to your backend.
-3. Run: python main.py
-4. Provide an Apify dataset ID when prompted.
-
-### ML Experiments
-From ML models/:
-1. Install dependencies: pip install -r ml-requirements.txt
-2. Use the notebooks and scripts for model training and evaluation.
-
-### Upload Excel Script (Optional)
-From upload_excel_script/:
-1. Install dependencies: pip install -r requirements.txt
-2. Set BASE_URL in upload_excel.py to your backend.
-3. Call upload_tags_from_excel(file_path) from a Python shell or add a small CLI wrapper.
-
-## Configuration Summary
-
-Backend:
-- DATABASE_URL: PostgreSQL connection string.
-- CORS_ALLOW_ORIGINS: CSV of allowed origins (default includes localhost:8080 and production).
-
-Frontend:
-- VITE_API_BASE_URL: backend base URL.
-
-Integration service:
-- APIFY_DATASET_URL: Apify API template (in constants).
-- Backend base URL in postgreSQL_api_constants.py.
-
-## Testing
-
-Frontend E2E tests (Cypress):
-- npm run test:e2e
-- npm run test:e2e:run
-
-## Docker
-
-Backend: backend-server/Dockerfile builds and runs FastAPI on port 8000.
-
-Frontend: frontend/Dockerfile builds the React app and serves dist on port 8080.
-
-## Repository Layout
-
-Top-level map:
-- backend-server/: FastAPI API and ML inference endpoint.
-- frontend/: React tagging UI, admin interface, analytics.
-- integration-service/: Apify ingestion + repository abstractions.
-- ML models/: datasets, notebooks, augmentation scripts.
-- upload_excel_script/: optional tag import utility.
-- *.ipynb, *.csv: research artifacts and datasets.
+- **Authentication is minimal.** Taggers log in with their tagger ID only. This was enough for a closed research group, but a public deployment would need real authentication.
+- **Narrow training data.** The classifier was trained on UK-based English posts from a specific time window, so it may not work as well on other regions or periods.

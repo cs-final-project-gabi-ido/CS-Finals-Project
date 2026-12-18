@@ -1,5 +1,5 @@
 from apify_client import ApifyClient
-from DButills import TweetPoolEntry, post_tweets_pool, fetch_tweets, fetch_tweets_pool ,get_scores, fetch_x_users
+from db_utils import TweetPoolEntry, post_tweets_pool, fetch_tweets, fetch_tweets_pool ,get_scores, fetch_x_users
 
 def map_tweet(obj, score: float):
     author = obj.get("author", {})

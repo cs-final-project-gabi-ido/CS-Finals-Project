@@ -1,5 +1,5 @@
 from fetchingFromApifyDataset import fetch_apify_dataset
-from DButills import TweetPoolEntry, post_tweets_pool, fetch_tweets, fetch_tweets_pool ,get_scores, fetch_x_users,put_tweet_pool
+from db_utils import TweetPoolEntry, post_tweets_pool, fetch_tweets, fetch_tweets_pool ,get_scores, fetch_x_users,put_tweet_pool
 
 def chunk_list(data, chunk_size):
     for i in range(0, len(data), chunk_size):

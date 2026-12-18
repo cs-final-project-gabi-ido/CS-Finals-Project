@@ -1,5 +1,5 @@
 import requests
-from DButills import fetch_tweets
+from db_utils import fetch_tweets
 from fetchingFromApifyDataset import fetch_apify_dataset
 from dataclasses import dataclass, asdict
 

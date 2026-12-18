@@ -1,5 +1,5 @@
 import requests
-from DButills import fetch_tags, fetch_tweets, fetch_taggers, fetch_regular_taggers
+from db_utils import fetch_tags, fetch_tweets, fetch_taggers, fetch_regular_taggers
 import heapq
 from typing import List, Dict, Tuple, Any
 from collections import Counter
