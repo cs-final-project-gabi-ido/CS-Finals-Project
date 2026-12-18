@@ -10,27 +10,41 @@ The project supports academic research into Islam-related narratives in UK-based
 
 ---
 
+## Published research
+
+The data pipeline and the classifier from this project were used in a peer-reviewed paper:
+
+> Alshech, E., & Sofer, Y. Y. (2026). *A Qualitative and Quantitative Approach to Studying the Public Mood (Zeitgeist): What Frightens British People About Islam in the UK?* **Religions, 17**(11), 1319. https://doi.org/10.3390/rel17111319 ([PDF](./docs/Alshech_Sofer_2026_Religions_17_1319.pdf), open access, CC BY)
+
+The paper credits the Bar-Ilan Computer Science students who developed the model. Appendices A–B describe how the model was built and validated.
+
 ## Results at a glance
 
 | | |
 |---|---|
-| **Labeled dataset** | 2,705 posts, each labeled by two taggers, with expert adjudication of disagreements |
-| **Posts scored by the model** | ~20,700 |
-| **Production model** | SBERT embeddings + logistic regression, served from a FastAPI `/predict` endpoint |
-| **Positive-class recall / precision** | **0.99 / 0.74** (validation set, n = 541) |
+| **Human-labeled posts** | 1,705 posts labeled over 5 rounds by 17 trained annotators. Each post was labeled by two annotators, and an expert decided every conflict. |
+| **Training dataset** | 2,705 posts: 728 positive and 1,977 negative, including 1,000 LLM-assisted negative examples |
+| **Production model** | SBERT embeddings + logistic regression, served from a FastAPI `/predict` endpoint on Railway |
+| **Test performance** | Accuracy 0.89 · recall 0.95 · precision 0.73 · F1 0.82 · **ROC-AUC 0.95** |
+| **In production** | Scored ~20,000 newly collected posts. Expert review of a 175-post sample found 92–95.5% precision for scores above 0.70. |
 
-We set the bar for a usable model before comparing: **recall ≥ 85%**, so that relevant posts are not missed, while keeping **precision ≥ 70%**, so that no more than 30% of flagged posts are noise. The SBERT model was the only one that met both targets.
+Before comparing models, we set the bar for a usable model: **recall ≥ 0.85**, so that relevant posts are not missed, while keeping **precision ≥ 0.70**, so that no more than 30% of flagged posts are noise.
 
-### Model comparison (positive class, validation set)
+### Model comparison
 
-| Model | Precision | Recall | F1 |
-|---|---|---|---|
-| TF-IDF + logistic regression | 0.61 | 0.91 | 0.73 |
-| RoBERTa embeddings + logistic regression | 0.58 | 0.81 | 0.68 |
-| SVM | 0.79 | 0.74 | 0.76 |
-| **SBERT embeddings + logistic regression (deployed)** | **0.74** | **0.99** | **0.85** |
+The table shows positive-class metrics, averaged over four repeated 70/10/20 train/validation/test splits.
 
-Notebooks for every model are in [`ml_models/`](./ml_models). We also tried back-translation data augmentation (EN→FR→EN, EN→AR→EN with MarianMT). We judged it not relevant for production.
+| Model | Accuracy | Recall | Precision | F1 |
+|---|---|---|---|---|
+| **SBERT + logistic regression (deployed)** | **0.89** | **0.95** | **0.73** | **0.82** |
+| RoBERTa + logistic regression | 0.88 | 0.87 | 0.72 | 0.79 |
+| TF-IDF + logistic regression | 0.81 | 0.91 | 0.61 | 0.72 |
+| SVM + TF-IDF | 0.87 | 0.75 | 0.77 | 0.76 |
+| Grok (off-the-shelf LLM benchmark) | 0.80 | 0.97 | 0.58 | 0.73 |
+
+SBERT and RoBERTa both met the targets, and SBERT had the best overall balance between them. A general-purpose LLM (Grok) found more of the relevant posts but let in far more noise. That made it less useful for building a clean research corpus.
+
+Notebooks for every model are in [`ml_models/`](./ml_models). We also tried back-translation data augmentation (EN→FR→EN, EN→AR→EN with MarianMT). It lowered validation performance, so we did not keep it.
 
 ---
 
@@ -72,6 +86,7 @@ Apify (X scraper)
 | `ml_models/` | Training and evaluation notebooks for each model, data augmentation |
 | `docs/` | Detailed setup guides (see below) |
 | `final project report.pdf` | Full project report (Hebrew) |
+| `docs/Alshech_Sofer_2026_Religions_17_1319.pdf` | Published paper that uses this system (Religions, 2026) |
 
 ## Setup
 
